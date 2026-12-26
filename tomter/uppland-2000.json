@@ -1,0 +1,30 @@
+{
+  "id": "uppland-2000",
+  "name": "Tomt i Uppland, 2 000 m²",
+  "plot": {"outline":[[-12.75,41.326],[-30.28,27.226],[8.781,-41.368],[30.693,-21.17]],"latitude":59.9,"axisDeg":327.815,"areaConfirmed":true,"photo":{"w":430,"h":482,"mPerPx":0.190538,"ox":241.916,"oy":235.891}},
+  "objects": [
+    {"type":"grusgang","name":"Grusad yta","approx":true,"shape":"poly","x":18.201,"y":-19.163,"rot":327.815,"points":[[-6.062,6.622],[-2.533,5.076],[2.89,1.888],[6.062,-4.161],[4.964,-6.622],[-1.175,-6.36],[-4.508,-0.21]]},
+    {"type":"altan","name":"Uteplats","approx":true,"shape":"poly","x":2.855,"y":-12.717,"rot":327.815,"points":[[-2.465,6.422],[4.015,5.271],[3.944,1.939],[4.321,-0.325],[3.635,-6.422],[-2.672,-1.777],[-4.321,0.611]]},
+    {"type":"byggnad","name":"Bostadshus","approx":true,"height":6,"shape":"poly","x":10.335,"y":-7.39,"rot":327.815,"points":[[-0.638,7.984],[3.118,7.871],[3.411,4.76],[4.29,1.505],[5.532,-1.528],[4.345,-6.634],[3.27,-7.984],[-5.532,-6.947],[-4.847,-0.849],[-5.223,1.414],[-3.833,6.843]]},
+    {"type":"byggnad","name":"Bod","approx":true,"height":2.5,"shape":"rect","x":-5.891,"y":2.98,"w":3.796,"l":5.038,"rot":344.65},
+    {"type":"trad","name":"Träd 1","approx":true,"height":8,"shape":"circle","x":0.207,"y":12.936,"r":2.096},
+    {"type":"trad","name":"Träd 2","approx":true,"height":4,"shape":"circle","x":1.159,"y":6.458,"r":1.143},
+    {"type":"trad","name":"Träd 3","approx":true,"height":6,"shape":"circle","x":-18.085,"y":31.99,"r":1.524},
+    {"type":"trad","name":"Träd 4","approx":true,"height":6,"shape":"circle","x":-24.754,"y":26.464,"r":1.715},
+    {"type":"trad","name":"Träd 5","approx":true,"height":8,"shape":"circle","x":4.398,"y":-23.647,"r":2.668},
+    {"type":"trad","name":"Träd 6","approx":true,"height":7,"shape":"circle","x":11.258,"y":-28.983,"r":2.096},
+    {"type":"trad","name":"Träd 7","approx":true,"height":5,"shape":"circle","x":2.493,"y":-28.03,"r":1.524},
+    {"type":"hack","name":"Häck","shape":"rect","x":18.296,"y":-4.213,"w":0.8,"l":14,"rot":325.196,"height":2,"approx":true},
+    {"type":"box","name":"Häcken 1","shape":"rect","x":14.325,"y":-1.127,"w":1.2,"l":1.2,"rot":325.196,"approx":true},
+    {"type":"box","name":"Häcken 2","shape":"rect","x":15.238,"y":-2.441,"w":1.2,"l":1.2,"rot":325.196,"approx":true},
+    {"type":"box","name":"Häcken 3","shape":"rect","x":16.151,"y":-3.755,"w":1.2,"l":1.2,"rot":325.196,"approx":true},
+    {"type":"box","name":"Häcken 4","shape":"rect","x":17.064,"y":-5.069,"w":1.2,"l":1.2,"rot":325.196,"approx":true},
+    {"type":"box","name":"Häcken 5","shape":"rect","x":17.978,"y":-6.382,"w":1.2,"l":1.2,"rot":325.196,"approx":true},
+    {"type":"box","name":"Häcken 6","shape":"rect","x":18.891,"y":-7.696,"w":1.2,"l":1.2,"rot":325.196,"approx":true},
+    {"type":"box","name":"Häcken 7","shape":"rect","x":19.804,"y":-9.01,"w":1.2,"l":1.2,"rot":325.196,"approx":true},
+    {"type":"box","name":"Soliga 1","shape":"rect","x":-0.897,"y":-4.724,"w":1.2,"l":1.2,"rot":327.815,"approx":true},
+    {"type":"box","name":"Soliga 2","shape":"rect","x":0.458,"y":-3.872,"w":1.2,"l":1.2,"rot":327.815,"approx":true},
+    {"type":"box","name":"Soliga 3","shape":"rect","x":-0.044,"y":-6.078,"w":1.2,"l":1.2,"rot":327.815,"approx":true},
+    {"type":"box","name":"Soliga 4","shape":"rect","x":1.31,"y":-5.226,"w":1.2,"l":1.2,"rot":327.815,"approx":true}
+  ]
+}

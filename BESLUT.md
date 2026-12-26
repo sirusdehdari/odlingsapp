@@ -50,10 +50,17 @@ Beslut som gäller för projektet. Nya beslut läggs sist och får nästa B-numm
 - **B21. Roller (26 dec 2026).** Fable skriver beställningar, granskar leveranser och för in beslut. Opus bygger. Ombyggnaden görs på grenen `ombyggnad` och slås ihop med `main` först när den är granskad, så att appen på telefonen inte får halvfärdiga ändringar.
 - **B22. Appen i mobilen (26 dec 2026).** Hemskärmsappen (PWA) behålls. En riktig iOS-app kräver betalt utvecklarkonto eller ominstallation var sjunde dag och är därför inte aktuell.
 
+## Detaljer från steg 1 (26 dec 2026)
+
+- **B23. Datamodellen.** En ångra-lista med 50 steg täcker allt, även grödor och avbockade uppgifter. När tomtens skala ändras följer bara ungefärliga objekt med i storlek; lådor och objekt med inskrivna mått behåller sina meter. Sparad data som inte går att läsa kopieras till `odling_state_v3_olaslig` innan något skrivs över. Grödor från v2 som saknar låda får en ny låda ("Återställd låda N"). Högst fyra grödor per låda; samma gröda får finnas två gånger, vilket omsådd kräver. Flygfotots läge sparas i `plot.photo`; själva bilden ligger bara på enheten (B16).
+- **B24. Att göra.** Halvskugga ger tillväxtfaktor 1,07 och skugga 1,15. Ett återkommande skötselsteg visas högst 30 dagar. Löpande skörd ger en uppgift per vecka. Bär och fruktträd på kartan ger en uppgift per art; planteringsfönster visas inte eftersom växten redan står där. Lediga lådor får ett förslag med upp till tre grödor per period. Årliga steg för fleråriga växter som satts utanför april–juni räknas från nästa 1 maj. Efter sista skördeperioden visas "Säsongen är över".
+- **B25. Råd.** Avstånd mellan objekt mäts kant till kant. Växtföljdsförslagen hoppar över solgrödor i skuggiga lådor. Tröskeln för växtföljdsförslag behålls: hellre få och tydliga förslag än många svaga. Varningen för sen sådd upphör när skörden har börjat.
+- **B26. Tomtmall och befintliga lådor.** När en mall läses in paras befintliga lådor först ihop med mallens platser efter namn, därefter i den ordning de skapades.
+
 ## Nästa steg
 
 Läge 26 dec 2026: prototyperna `prototyp/tomt.html` och `prototyp/layout.html` är godkända som riktning (B14, B17). Tio nya grödor ligger i `main`. Ombyggnaden pågår på grenen `ombyggnad`:
 
-1. Grund: datamodell v3 med omräkning från v2, säsongs- och rådlogik, sol/skugga i meter, bladkomponent, tester, `KARTA.md`. Samtidigt: ny data per gröda (löpande skörd, skötselsteg, kalender för bär och träd).
-2. Kartan i appen (från `prototyp/tomt.html`) och de nya vyerna (från `prototyp/layout.html`, förslag A).
-3. Sammanfogning, granskning i mobilstorlek, sammanslagning med `main` och publicering.
+1. Klart: datamodell v3 med omräkning från v2 (`js/model.js`, `js/geo.js`), säsongs- och rådlogik (`js/season.js`, `js/advice.js`), sol/skugga i meter (`js/sun.js`), bladkomponent (`js/sheet.js`), tomtmall (`tomter/uppland-2000.json`), tester, `KARTA.md`, ny data per gröda.
+2. Pågår: kartan i appen (`js/map.js`, från `prototyp/tomt.html`) och de nya vyerna (`index.html`, `js/app.js` med flera, från `prototyp/layout.html`, förslag A). Det gamla gränssnittet i `js/app.js` ersätts.
+3. Återstår: sammanfogning, granskning i mobilstorlek, sammanslagning med `main` och publicering.
