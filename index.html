@@ -12,37 +12,63 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="icons/icon-192.png">
+<script>
+// Error trap, first of all so that failures in every later file are shown. js/map.js is left out:
+// the Tomt tab says so itself when the map is missing.
+function showError(message) { // KARTA:felremsa
+  let el = document.getElementById('felremsa');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'felremsa';
+    el.setAttribute('role', 'alert');
+    el.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:999;box-sizing:border-box;max-height:50%;overflow:auto;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));background:#B3261E;color:#fff;font:15px/1.4 system-ui,sans-serif;white-space:pre-wrap';
+    el.textContent = 'Något gick fel i appen. Det du har sparat är kvar. Tryck här för att dölja.\n';
+    el.onclick = () => el.remove();
+    (document.body || document.documentElement).appendChild(el);
+  }
+  el.textContent += message + '\n';
+}
+window.addEventListener('error', e => {
+  if (e.target && e.target.tagName === 'SCRIPT') { if (!/js\/map\.js$/.test(e.target.src)) showError('Kunde inte ladda ' + e.target.src); }
+  else if (e.message && !/^ResizeObserver loop/.test(e.message)) showError(`${e.message} (${(e.filename || '').split('/').pop()} rad ${e.lineno})`);
+}, true);
+window.addEventListener('unhandledrejection', e => showError((e.reason && e.reason.message) || String(e.reason)));
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com" crossorigin>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- crossorigin lets the service worker keep the fonts for offline use. -->
+<link rel="stylesheet" crossorigin href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/sheet.css">
+<link rel="stylesheet" href="css/map.css">
 </head>
 <body>
 
-<div class="topbar">
-  <h1>🌱 Odlingsappen</h1>
-  <p>Din trädgård, ruta för ruta</p>
-</div>
-
-<div id="view"></div>
-
-<nav class="tabbar">
-  <button data-view="hem"><span class="icon">🏠</span>Hem</button>
-  <button data-view="tomt"><span class="icon">🗺️</span>Tomt</button>
-  <button data-view="grodor"><span class="icon">🌾</span>Grödor</button>
-  <button data-view="barbuskar"><span class="icon">🫐</span>Bär</button>
-  <button data-view="dagbok"><span class="icon">📓</span>Dagbok</button>
-  <button data-view="vader"><span class="icon">⛅</span>Väder</button>
-</nav>
-
-<div class="modal-overlay" id="modal-overlay">
-  <div class="modal-box">
-    <button class="modal-close" id="modal-close" aria-label="Stäng">✕</button>
-    <div id="modal-content"></div>
-  </div>
+<div id="app">
+  <div id="remsor" role="status"></div>
+  <div id="skarmar"></div>
+  <nav id="flikar" class="tabbar" aria-label="Flikar"></nav>
 </div>
 
 <script src="js/crops.js"></script>
 <script src="js/berries.js"></script>
 <script src="js/trees.js"></script>
 <script src="js/boxes.js"></script>
+<script src="js/etiketter.js"></script>
+<script src="js/geo.js"></script>
+<script src="js/model.js"></script>
+<script src="js/sun.js"></script>
+<script src="js/season.js"></script>
+<script src="js/advice.js"></script>
+<script src="js/sheet.js"></script>
+<script src="js/map.js"></script>
+<script src="js/ui-delat.js"></script>
+<script src="js/ui-kort.js"></script>
+<script src="js/ui-dagbok.js"></script>
+<script src="js/ui-lada.js"></script>
+<script src="js/ui-idag.js"></script>
+<script src="js/ui-grodor.js"></script>
+<script src="js/ui-installningar.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

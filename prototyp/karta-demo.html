@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Kartan – demo och test</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../css/sheet.css">
+<link rel="stylesheet" href="../css/map.css">
+<style>
+:root {
+  --soil: #3B2F1E; --moss: #4A6741; --sprout: #7BAF5A; --harvest: #E07B39; --rest: #D6CFC4; --paper: #F7F4EF; --ink: #1C1C1A; --border: #DDD8D0;
+  --tabs: calc(58px + env(safe-area-inset-bottom, 0px));
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; }
+body { position: fixed; inset: 0; display: flex; flex-direction: column; font: 400 16px/1.4 'Inter', system-ui, sans-serif; color: var(--ink); background: var(--paper); }
+header { flex: none; display: flex; align-items: center; gap: 6px; padding: calc(env(safe-area-inset-top, 0px) + 6px) 10px 6px 16px; background: var(--soil); color: var(--paper); }
+header h1 { flex: 1; margin: 0; font: 400 22px/1.1 'DM Serif Display', Georgia, serif; }
+header button { min-height: 44px; padding: 0 12px; border: 1px solid rgba(255, 255, 255, .35); border-radius: 10px; background: none; color: inherit; font: 500 15px 'Inter', sans-serif; }
+#karta { flex: 1; min-height: 0; }
+nav { flex: none; height: var(--tabs); padding-bottom: env(safe-area-inset-bottom, 0px); display: flex; align-items: center; background: #fff; border-top: 1px solid var(--border); position: relative; z-index: 50; }
+nav span { flex: 1; text-align: center; font-size: 15px; color: #665F56; } nav span:nth-child(2) { color: var(--moss); font-weight: 600; }
+.demo-crop { display: flex; align-items: center; gap: 10px; background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 8px 8px 8px 14px; margin-bottom: 8px; }
+.demo-crop span { flex: 1; } .demo-crop small { display: block; font-size: 15px; color: #665F56; }
+.demo-crop button { min-height: 44px; padding: 0 14px; border: 0; border-radius: 10px; background: var(--moss); color: #fff; font: 600 15px 'Inter', sans-serif; }
+#test { position: fixed; inset: 0; z-index: 500; background: #fff; overflow-y: auto; padding: 14px; font-size: 13px; line-height: 1.4; }
+#test h2 { font: 400 21px 'DM Serif Display', Georgia, serif; margin: 0 0 6px; } #test p { margin: 0; padding: 1px 0; }
+#test .ok b { color: #2F7A2F; } #test .fel { background: #FCE9E6; } #test .fel b { color: #C0261B; }
+</style>
+</head>
+<body>
+<header><h1>Kartan</h1><button data-start="tom">Ingen tomt</button><button data-start="mall">Mall</button><button data-start="v2">Gammal</button></header>
+<main id="karta"></main>
+<nav><span>Idag</span><span>Tomt</span><span>Grödor</span><span>Dagbok</span></nav>
+<script src="../js/crops.js"></script>
+<script src="../js/berries.js"></script>
+<script src="../js/trees.js"></script>
+<script src="../js/boxes.js"></script>
+<script src="../js/geo.js"></script>
+<script src="../js/model.js"></script>
+<script src="../js/sun.js"></script>
+<script src="../js/advice.js"></script>
+<script src="../js/season.js"></script>
+<script src="../js/sheet.js"></script>
+<script src="../js/map.js"></script>
+<script>
+'use strict';
+(async () => {
+  const Q = new URLSearchParams(location.search), TEST = Q.get('test') === '1';
+  const $ = id => document.getElementById(id);
+  // Nothing here may read or write what the app itself has saved, so every key gets a prefix of its own.
+  const prefixed = prefix => ({ getItem: k => localStorage.getItem(prefix + k), setItem: (k, v) => localStorage.setItem(prefix + k, v), removeItem: k => localStorage.removeItem(prefix + k) });
+  const TODAY = new Date(2026, 5, 15);
+  const cells = (x0, y0, x1, y1) => { const c = []; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) c.push([x, y]); return c; };
+  const V2 = {
+    plot: { width: 24, height: 32, latitude: 59.86 },
+    objects: [
+      { id: 'obj-1', type: 'box', cells: cells(3, 5, 4, 7), name: 'Låda 1' }, { id: 'obj-2', type: 'box', cells: [[10, 10], [11, 10], [10, 11]], name: 'Vinkeln' }, { id: 'obj-3', type: 'box', cells: cells(3, 10, 3, 10), name: 'Häcken 3' },
+      { id: 'obj-4', type: 'trad', cells: cells(18, 20, 20, 22), kind: 'frukt', species: 'appel', height: 4.5 }, { id: 'obj-5', type: 'gras', cells: cells(1, 1, 2, 2) }, { id: 'obj-6', type: 'buske', cells: [[15, 15]], species: 'hallon' }, { id: 'obj-7', type: 'byggnad', cells: cells(14, 2, 21, 8), height: 6 }
+    ],
+    boxes: { 'obj-1': { active: [{ cropId: 'radisor', plantedDate: '2026-05-10' }], history: [{ cropId: 'spenat', plantedDate: '2026-04-01', harvestedDate: '2026-05-09', note: '' }] }, 'obj-2': { active: [], history: [] }, 'obj-3': { active: [{ cropId: 'potatis', plantedDate: '2026-05-10' }], history: [] } }
+  };
+  const PLANTED = { 'Häcken 1': [['radisor', '2026-05-12']], 'Häcken 2': [['spenat', '2026-04-10']], 'Häcken 3': [['potatis', '2026-05-05']], 'Häcken 4': [['gronkal', '2026-06-01'], ['sallat', '2026-06-01']], 'Häcken 6': [['vitlok', '2026-07-20']], 'Soliga 1': [['tomat', '2026-06-01'], ['basilika', '2026-06-01']], 'Soliga 2': [['squash', '2026-06-05']], 'Soliga 4': [['mangold', '2026-04-20']] };
+  const template = await (await fetch('../tomter/uppland-2000.json')).json();
+  const must = r => { if (!r.ok) throw new Error(r.message); return r.state; };
+  function sample(kind) {
+    if (kind === 'v2') return Model.migrateV2(V2);
+    if (kind !== 'mall') return Model.emptyState();
+    let s = must(Model.applyPlotTemplate(Model.emptyState(), template));
+    const id = name => s.objects.find(o => o.name === name).id;
+    Object.entries(PLANTED).forEach(([name, list]) => list.forEach(([crop, date]) => { s = must(Model.addCrop(s, id(name), crop, date)); }));
+    s = must(Model.addCrop(s, id('Häcken 5'), 'radisor', '2026-04-20')); s = must(Model.harvestCrop(s, id('Häcken 5'), 0, '2026-05-25'));
+    return s;
+  }
+
+  // Stands in for the screens: lists the crops and lets one be harvested.
+  let calls = [];
+  function renderGrowing(el, id, api) {
+    calls.push({ el, id, api });
+    const { active, history } = Model.getEntry(store.state, id);
+    el.innerHTML = (active.map((a, i) => `<div class="demo-crop"><span><b>${CROPS[a.cropId] ? CROPS[a.cropId].name : a.cropId}</b><small>Satt ${a.plantedDate}</small></span><button data-harvest="${i}">Skörda</button></div>`).join('') || '<p>Inget odlas här just nu.</p>') + (history.length ? `<p>${history.length} i dagboken.</p>` : '');
+    el.onclick = e => { const b = e.target.closest('[data-harvest]'); if (b) store.commit(Model.harvestCrop(store.state, id, Number(b.dataset.harvest), '2026-06-15')); };
+  }
+
+  let store, map;
+  function mount(storage, extra) {
+    if (map) map.destroy();
+    store = Model.createStore(storage);
+    map = PlotMap.mount($('karta'), { store, storage, today: () => TODAY, statusFor: o => Season.boxStatus(store.state, o.id, TODAY), renderGrowing, bottomOffset: document.querySelector('nav').offsetHeight, photoDb: 'demo_odling_karta', ...extra });
+    return map;
+  }
+  const byName = name => { const o = store.state.objects.find(q => q.name === name); return o ? o.id : name; };
+  const demo = prefixed('demo_');
+  function start(kind) { demo.removeItem('odling_karta_v1'); demo.setItem(Model.STORAGE_KEY, JSON.stringify(sample(kind))); mount(demo); }
+  window.__karta = { get map() { return map; }, get store() { return store; }, get debug() { return map.debug; }, start, id: byName, select: name => map.select(byName(name)), settle: () => map.debug.settle(), runTests };
+  document.querySelector('header').onclick = e => { const b = e.target.closest('button'); if (b) start(b.dataset.start); };
+
+  if (TEST) { await runTests(); return; }
+  if (Q.get('start') || !demo.getItem(Model.STORAGE_KEY)) start(Q.get('start') || 'mall'); else mount(demo);
+  if (Q.get('foto') === 'lokalt' && store.state.plot && store.state.plot.photo) await map.debug.setPhoto('/prototyp/lokalt/tomtfoto.png');
+  window.__karta.ready = true;
+
+  // ───────── Self-test (?test=1) ─────────
+  async function runTests() {
+    const out = []; let group = '';
+    const ok = (name, cond, info = '') => out.push({ group, name, ok: !!cond, info: typeof info === 'string' ? info : JSON.stringify(info) });
+    const near = (a, b, e = 1e-6) => Math.abs(a - b) <= e, nearP = (a, b, e = 1e-6) => near(a[0], b[0], e) && near(a[1], b[1], e);
+    const wait = ms => new Promise(r => setTimeout(r, ms));
+    const until = async (cond, ms = 6000) => { for (let t = 0; t < ms; t += 25) { if (cond()) return true; await wait(25); } return false; };
+    const real = ['odling_state_v3', 'odling_state_v2', 'odling_karta_v1'], realBefore = real.map(k => localStorage.getItem(k));
+    const TPREF = 'demo_test_', storage = prefixed(TPREF), touched = [];
+    const watched = { ...storage, setItem(k, v) { touched.push(k); if (watched.refuse) throw new Error('full'); storage.setItem(k, v); } };
+    let D;
+    const picked = [];
+    const fresh = (kind = 'mall', extra = {}) => { storage.removeItem('odling_karta_v1'); storage.setItem(Model.STORAGE_KEY, JSON.stringify(typeof kind === 'string' ? sample(kind) : kind)); calls = []; picked.length = 0; mount(watched, { instant: true, photoDb: 'demo_odling_karta_test', onSelect: id => picked.push(id), ...extra }); D = map.debug; D.settle(); };
+    const S = () => store.state, get = name => S().objects.find(o => o.name === name || o.id === name), settle = () => D.settle();
+    const ev = (type, id, x, y) => { const r = D.root.getBoundingClientRect(); D.root.dispatchEvent(new PointerEvent(type, { pointerId: id, pointerType: 'touch', isPrimary: id === 1, clientX: r.left + x, clientY: r.top + y, button: type === 'pointermove' ? -1 : 0, bubbles: true, cancelable: true })); };
+    const down = (x, y, id = 1) => ev('pointerdown', id, x, y), move = (x, y, id = 1) => ev('pointermove', id, x, y), up = (x, y, id = 1) => ev('pointerup', id, x, y);
+    const drag = (a, b) => { down(...a); for (let i = 1; i <= 5; i++) move(a[0] + (b[0] - a[0]) * i / 5, a[1] + (b[1] - a[1]) * i / 5); up(...b); settle(); };
+    const tap = (x, y) => { down(x, y); up(x, y); settle(); };
+    const slowTap = async (x, y) => { await wait(340); tap(x, y); };
+    const sheet = () => (D.modal || D.panel).h.el, q = s => sheet().querySelector(s), click = s => { const b = q(s); if (!b) throw new Error('knapp saknas: ' + s); b.click(); settle(); };
+    const act = a => click(`[data-map-a="${a}"]`), change = (s, v) => { const i = q(s); if (!i) throw new Error('fält saknas: ' + s); i.value = v; i.dispatchEvent(new Event('change', { bubbles: true })); settle(); };
+    const input = (s, v) => { const i = q(s); i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); settle(); };
+    const toast = () => (D.toast.classList.contains('map-toast-on') ? D.toast.textContent : '');
+    const scr = o => D.toScreen(o.x, o.y), H = () => D.size[1], W = () => D.size[0];
+    const svg = s => D.root.querySelector('.map-svg').querySelectorAll(s);
+
+    const tests = {
+      'Transform': () => {
+        fresh(); let bad = 0, n = 0;
+        for (const z of [3, 12, 40, 110]) for (const rot of [0, 33, 90, 200, 327.8]) for (const c of [[0, 0], [12.3, -20.7]]) for (const p of [[0, 0], [200, 333], [389, 5]]) { D.setView({ cx: c[0], cy: c[1], z, rot }); n++; if (!nearP(D.toScreen(...D.toWorld(...p)), p)) bad++; }
+        ok(`Skärm → värld → skärm, ${n} lägen`, bad === 0, bad + ' fel');
+        D.setView({ cx: 0, cy: 0, z: 10, rot: 0 }); ok('Norr upp: norrut är uppåt, österut åt höger', nearP(D.toScreen(0, 1), [W() / 2, H() / 2 - 10]) && nearP(D.toScreen(1, 0), [W() / 2 + 10, H() / 2]));
+        D.setView({ cx: 3, cy: -8, z: 14, rot: 40 }); settle(); const t = D.root.querySelector('[data-map=world]').getAttribute('transform').match(/-?[\d.]+(e-?\d+)?/g).map(Number), w = [7.5, 11.25];
+        ok('SVG-matrisen ger samma punkt', nearP([t[0] * w[0] + t[2] * w[1] + t[4], t[1] * w[0] + t[3] * w[1] + t[5]], D.toScreen(...w), 1e-6));
+        map.fit(); settle(); const cs = S().plot.outline.map(c => D.toScreen(...c)); ok('Passa in: alla hörn syns', cs.every(p => p[0] > 0 && p[0] < W() && p[1] > 0 && p[1] < H())); ok('Tomten upprätt: vägen nederst', near(D.view.rot, S().plot.axisDeg, 1e-6) && cs[2][1] > cs[0][1] && cs[3][1] > cs[1][1]);
+        map.setLayer('north', true); settle(); ok('Norr upp', D.view.rot === 0); ok('Kompassen pekar uppåt', /rotate\(-?0 /.test(D.root.querySelector('.map-compass g').getAttribute('transform')));
+        D.root.querySelector('.map-compass').click(); settle(); ok('Kompassen växlar tillbaka', near(D.view.rot, S().plot.axisDeg, 1e-6));
+        ok('Kartan fyller sin yta', D.root.offsetHeight === $('karta').offsetHeight && D.root.offsetWidth === $('karta').offsetWidth);
+      },
+      'Gester': async () => {
+        fresh(); const before = JSON.stringify(S()); let w = D.toWorld(100, 300);
+        drag([100, 300], [160, 380]); ok('Ett finger panorerar', nearP(D.toWorld(160, 380), w)); ok('Panorering ändrar och markerar inget', JSON.stringify(S()) === before && !D.sel && !store.canUndo);
+        const house = get('Bostadshus'); tap(...scr(house)); ok('Tryck markerar huset och öppnar bladet', D.sel === house.id && D.panel.kind === 'object' && Sheet.top().isOpen()); ok('onSelect får id', picked[picked.length - 1] === house.id);
+        ok('Huset syns ovanför bladet', D.box(house.id).y1 < H() - D.cover, [D.box(house.id).y1, H() - D.cover]);
+        const r = sheet().getBoundingClientRect(), nav = document.querySelector('nav').getBoundingClientRect(); ok('Bladet står ovanför flikraden och höjden stämmer', near(r.bottom, nav.top, 1) && near(D.cover, r.height, 1.5), [r.bottom, nav.top, D.cover, r.height]);
+        await wait(340); down(8, H() - D.cover - 8); move(12, H() - D.cover - 5); up(12, H() - D.cover - 5); settle(); ok('5 px darr räknas som tryck, tom mark avmarkerar', !D.sel && !D.panel && picked[picked.length - 1] === null);
+        map.fit(); settle(); down(150, 300); down(250, 300, 2); w = D.toWorld(200, 300); const z0 = D.view.z; move(100, 320); move(300, 320, 2);
+        ok('Nyp zoomar 2 gånger', near(D.view.z / z0, 2)); ok('Nypets mittpunkt följer fingrarna', nearP(D.toWorld(200, 320), w)); up(300, 320, 2); w = D.toWorld(100, 320); move(130, 350); ok('Fingret som är kvar fortsätter panorera', nearP(D.toWorld(130, 350), w)); up(130, 350);
+        map.fit(); settle(); await wait(340); const z1 = D.view.z; w = D.toWorld(120, 200); tap(120, 200); tap(121, 200); ok('Dubbeltryck zoomar in på punkten', near(D.view.z / z1, 2) && nearP(D.toWorld(120, 200), w, 0.2));
+        ok('Sidan skrollar och zoomar inte', document.scrollingElement.scrollTop === 0 && document.documentElement.scrollHeight <= innerHeight && document.documentElement.scrollWidth <= innerWidth);
+        const wheel = new WheelEvent('wheel', { deltaY: -200, clientX: 200, clientY: 300, bubbles: true, cancelable: true }), z2 = D.view.z; D.root.dispatchEvent(wheel); ok('Mushjul zoomar', wheel.defaultPrevented && D.view.z > z2);
+      },
+      'Flytta och ändra': async () => {
+        fresh(); const id = get('Soliga 2').id; map.select(id); settle(); let o = get(id), p = scr(o); ok('select() öppnar bladet', D.sel === id && D.panel.kind === 'object');
+        ok('select() ställer objektet mitt i den synliga delen', near(p[0], W() / 2, 1) && p[1] > 60 && p[1] < H() - D.cover - 30, [p, H() - D.cover]); ok('… och zoomar in så att det går att arbeta med', D.view.z * 1.2 >= 60);
+        ok('Handtagen ligger fritt', D.handles().every(h => h.p[1] > 0 && h.p[1] + 11 < H() - D.cover)); const at0 = [o.x, o.y], v0 = JSON.stringify(D.view), z = D.view.z;
+        down(...p); move(p[0] + 40, p[1] - 20); ok('Bladet viker undan under draget', sheet().classList.contains('sheet-dodge') && D.cover === 0); ok('Inget sparas under draget', !store.canUndo); ok('Kartan står still medan lådan dras', JSON.stringify(D.view) === v0); up(p[0] + 40, p[1] - 20);
+        const moved = Geo.fromFrame(40 / z, 20 / z, D.view.rot); settle(); o = get(id); ok('Dra flyttar lådan', near(o.x - at0[0], moved[0], 0.08) && near(o.y - at0[1], moved[1], 0.08)); ok('Bladet kommer tillbaka', !sheet().classList.contains('sheet-dodge') && D.cover > 0);
+        D.act('undo'); settle(); ok('Ett drag är ett ångra-steg', nearP([get(id).x, get(id).y], at0) && !store.canUndo, toast()); ok('Ångra talar om vad', /Ångrat: flyttade Soliga 2/.test(toast()), toast());
+        map.select(id); D.setView({ z: 40 }); settle(); const h = D.handles().find(q => q.sx === 1 && q.sy === 1).p; drag(h, [h[0] + 32, h[1] - 20]); ok('Dra hörnhandtag ger 2,0 × 1,7 m', near(get(id).w, 2) && near(get(id).l, 1.7), [get(id).w, get(id).l]); D.act('undo'); settle();
+        const tree = get('Träd 2'); map.select(tree.id); settle(); const k = D.handles()[0].p, r0 = tree.r, z3 = D.view.z; drag(k, [k[0] + z3 * 0.5, k[1]]); ok('Radiehandtaget ändrar kronan', near(get(tree.id).r, r0 + 0.5, 0.06), get(tree.id).r); D.act('undo'); settle();
+        map.select(id); settle(); p = scr(get(id)); const x0 = get(id).x; down(...p); move(p[0] + 12, p[1]); down(p[0] + 120, p[1], 2); move(p[0] + 180, p[1], 2); up(p[0] + 12, p[1]); up(p[0] + 180, p[1], 2); settle(); ok('Nyp som börjar på en markerad låda flyttar den inte', get(id).x === x0 && !store.canUndo);
+        // Auto-pan
+        map.select(id); settle(); p = scr(get(id)); const c0 = D.view.cx, cy0 = D.view.cy; down(...p); move(p[0] + 30, p[1]); ok('Ingen kantskroll mitt på kartan', !D.autoPan(16)); move(W() - 4, p[1]); const o1 = get(id), panned = D.autoPan(50); D.autoPan(50); D.autoPan(50); const o2 = get(id);
+        ok('Kartan följer med när lådan dras mot kanten', panned && dist([D.view.cx, D.view.cy], [c0, cy0]) > 0.1); ok('… och lådan med den', dist([o1.x, o1.y], [o2.x, o2.y]) > 0.1); ok('Lådan ligger kvar under fingret', dist(scr(o2), [W() - 4, p[1]]) < 0.12 * D.view.z, [scr(o2), W() - 4]); up(W() - 4, p[1]); settle(); ok('Kantskroll är ett enda ångra-steg', store.canUndo && (D.act('undo'), !store.canUndo));
+        fresh(); map.select(get('Häck').id); map.fit(); settle(); let b = get('Häck'); down(...scr(b)); const far = [W() - 2, 300]; move(...far); for (let i = 0; i < 60; i++) D.autoPan(50); up(...far); settle(); b = get('Häck'); ok('Objekt kan ställas utanför tomten', !Geo.inPoly([b.x, b.y], S().plot.outline) && Math.abs(b.x) < 200, [b.x, b.y]);
+        await wait(340);
+      },
+      'Blad och mått': async () => {
+        fresh(); D.act('add'); settle(); ok('Paletten har alla typer och fri form', sheet().querySelectorAll('[data-map-add]').length === Object.keys(Model.PALETTE).length && q('[data-map-a=freeform]')); click('[data-map-add="byggnad"]'); const id = D.sel;
+        ok('Val i paletten placerar och markerar', get(id).type === 'byggnad' && D.panel.kind === 'object' && !D.modal); change('[data-map-dim="w"]', '1,85'); ok('Mått med decimalkomma', get(id).w === 1.85 && q('[data-map-dim="w"]').value === '1,85');
+        const step = q('[data-map-step="l"][data-by="0.1"]'); step.click(); step.click(); settle(); ok('Plusknappen ökar 0,1 m och är kvar', near(get(id).l, 4.2) && step.isConnected); D.act('undo'); settle(); ok('Täta tryck är ett ångra-steg', near(get(id).l, 4));
+        change('[data-map-dim="height"]', '4,5'); ok('Höjd', get(id).height === 4.5); change('[data-map-dim="w"]', 'abc'); ok('Fel mått ger besked och ändrar inget', get(id).w === 1.85 && /Skriv ett mått/.test(toast()) && q('[data-map-dim="w"]').value === '1,85');
+        const r0 = get(id).rot; act('rotr'); ok('Rotera 15°', near(Geo.normDeg(get(id).rot - r0), 15, 1e-3)); change('[data-map-name]', 'Växthuset'); ok('Namn', get(id).name === 'Växthuset'); act('duplicate'); ok('Duplicera markerar kopian', D.sel !== id && get(D.sel).name === 'Växthuset 1', get(D.sel).name);
+        act('delete'); ok('Ta bort utan grödor frågar inte', !D.sel && !D.panel && /är borttagen/.test(toast())); D.toast.querySelector('button').click(); settle(); ok('Ångra i meddelandet', get('Växthuset 1'));
+        map.select(id); settle(); change('[data-map-type]', 'trad'); ok('Bladet följer med när typen byts', q('[data-map-dim="d"]') && !q('[data-map-dim="w"]') && q('[data-map-species]') && get(id).shape === 'circle'); change('[data-map-species]', 'ickefrukt:valnot'); ok('Art för träd', get(id).species === 'valnot' && get(id).kind === 'ickefrukt' && q('[data-map-species]').value === 'ickefrukt:valnot'); ok('Valnöten ger varningen om nattskatteväxter', (() => { const box = get('Soliga 1'), count = s => Advice.boxAdvice(s, box.id, Model.getEntry(s, box.id).active, TODAY).warnings.filter(w => /valnöt/i.test(w.text)).length, near = must(Model.moveObject(S(), id, box.x - get(id).x, box.y + 2 - get(id).y)); return count(near) > 0 && !count(must(Model.deleteObject(near, id))); })());
+        change('[data-map-type]', 'buske'); change('[data-map-species]', ':hallon'); ok('Art för buske', get(id).species === 'hallon' && !get(id).kind && q('[data-map-species]').value === ':hallon'); change('[data-map-species]', ''); ok('Arten går att ta bort', !get(id).species);
+        D.panel.h.setSnap('peek'); settle(); ok('Hopfällt blad tar mindre plats', D.cover < 120, D.cover); D.panel.h.setSnap('half'); settle();
+        const name = q('[data-map-name]'); name.focus(); name.select(); document.execCommand('insertText', false, 'Hallonen'); q('.sheet-close').click(); settle(); ok('Skrivet namn sparas när bladet stängs', get(id).name === 'Hallonen' && !D.sel, get(id).name);
+        await wait(340);
+      },
+      'Lådor och skärmarnas del': async () => {
+        fresh(); const id = get('Häcken 1').id; map.select(id); settle(); ok('renderGrowing får elementet, id och api', calls.length === 1 && calls[0].id === id && calls[0].el.isConnected && sheet().contains(calls[0].el) && typeof calls[0].api.refresh === 'function' && typeof calls[0].api.close === 'function');
+        ok('Plats och mått är hopfällt', !q('[data-map-dim]') && q('[data-map-a=place]').getAttribute('aria-expanded') === 'false'); ok('Solvärdet syns och är märkt som uppskattat', /(Full sol|Halvskugga|Skugga), uppskattat/.test(sheet().textContent)); act('place'); ok('… och går att öppna', q('[data-map-dim="w"]') && q('[data-map-name]') && /cirka [\d,]+ soltimmar per dag/.test(sheet().textContent)); ok('Skärmarnas del rördes inte', calls.length === 1);
+        change('[data-map-name]', 'Skuggan 1'); ok('Bladets rubrik följer namnet', sheet().querySelector('.sheet-h').textContent === 'Skuggan 1'); const n = calls.length; q('[data-harvest]').click(); await wait(80); settle(); ok('Skörd ritar om skärmarnas del', calls.length > n && /i dagboken/.test(calls[calls.length - 1].el.textContent)); ok('Mått är fortfarande öppet', !!q('[data-map-dim="w"]'));
+        const m = calls.length; calls[m - 1].api.refresh(); settle(); ok('api.refresh() ritar om', calls.length === m + 1); calls[m].api.close(); settle(); ok('api.close() stänger och avmarkerar', !D.sel && !D.panel); D.act('undo'); settle(); ok('Ångra gäller även skörden', Model.getEntry(S(), id).active.length === 1);
+        // Status colours
+        const color = { ledig: 0, vaxer: 0, skorda: 0, sen: 0, vilar: 0 }; S().objects.filter(o => Model.isGrowing(o.type)).forEach(o => { color[Season.boxStatus(S(), o.id, TODAY).key]++; }); ok('Lådorna färgas efter statusFor', Object.entries(color).every(([k, v]) => svg(`.map-growing.map-s-${k}`).length === v), color); ok('Exemplet visar alla lägen', Object.values(color).every(v => v > 0), color);
+        const fills = Object.keys(color).map(k => getComputedStyle(svg(`.map-s-${k}`)[0]).fill); ok('Varje läge har en egen färg', new Set(fills).size === 5, fills); map.openSetup(); settle(); D.modal.h.close(); D.act('layers'); settle(); ok('Teckenförklaring i lagerbladet', ['Ledig', 'Växer', 'Skörda', 'Försenad', 'Vilar'].every(t => sheet().querySelector('.map-legend').parentElement.textContent.includes(t)));
+        fresh('mall', { statusFor: undefined, renderGrowing: undefined }); ok('Utan statusFor är lådorna neutrala', svg('.map-growing').length === 11 && !svg('[class*=map-s-]').length); map.select(get('Soliga 1').id); settle(); ok('Utan renderGrowing visas måtten direkt', q('[data-map-dim="w"]') && !q('[data-map-a=place]'));
+        let today = 'ledig'; fresh('mall', { statusFor: () => ({ key: today, label: '' }) }); today = 'sen'; map.refresh(); settle(); ok('refresh() läser om lägena', svg('.map-s-sen').length === 11);
+      },
+      'Bekräfta borttagning': () => {
+        fresh(); const id = get('Häcken 4').id, el = () => D.modal && D.modal.h.el; map.select(id); settle(); act('place'); act('delete'); ok('Fråga som säger hur många grödor', D.modal.kind === 'confirm' && /Häcken 4 har 2 grödor\./.test(el().textContent), el() && el().textContent); ok('Inget är borttaget än', get(id)); act('closemodal'); ok('Avbryt behåller lådan', get(id) && !D.modal && D.sel === id);
+        act('delete'); act('confirmed'); ok('Ta bort ändå', !get(id) && !S().boxes[id] && !D.sel && !D.modal); D.act('undo'); settle(); ok('Ångra ger tillbaka grödorna', Model.getEntry(S(), id).active.length === 2);
+        const five = get('Häcken 5').id; map.select(five); settle(); act('place'); act('delete'); ok('Dagboken räknas också', /1 skörd i dagboken/.test(el().textContent), el().textContent); act('closemodal');
+        change('[data-map-type]', 'sten'); ok('Byta typ frågar också', D.modal && D.modal.kind === 'confirm' && get(five).type === 'box'); act('closemodal'); ok('Avbryt ställer tillbaka valet', q('[data-map-type]').value === 'box'); change('[data-map-type]', 'sten'); act('confirmed'); ok('Byt ändå', get(five).type === 'sten' && !S().boxes[five] && D.sel === five); ok('Bladet blir ett vanligt objektblad', sheet().querySelector('.map-title') && !q('[data-map-a=place]') && !sheet().querySelector('.map-grow').children.length);
+      },
+      'Fri form och hörn': async () => {
+        fresh(); map.setLayer('north', true); D.setView({ cx: 0, cy: 20, z: 20 }); D.act('freeform'); settle(); D.setView({ cx: 0, cy: 20, z: 20 }); ok('Ritläge', D.mode === 'draw' && D.panel.kind === 'draw'); click('[data-map-draw="byggnad"]'); const n = S().objects.length, corners = [[-4, 23], [3, 23], [3, 19], [-1, 19]], tapW = c => tap(...D.toScreen(...c));
+        tapW(corners[0]); ok('Första punkten', D.draw.points.length === 1 && q('[data-map-a=drawdone]').disabled); tapW(corners[1]); drag([20, 200], [30, 210]); ok('Dra panorerar under ritning', D.draw.points.length === 2); tapW(corners[2]); tapW([1, 21]); D.act('undo'); settle(); ok('Ångra punkt', D.draw.points.length === 3 && !store.canUndo); tapW(corners[3]);
+        ok('Ytan visas medan man ritar', /22 m²/.test(sheet().textContent), sheet().textContent); const p3 = D.toScreen(...D.draw.points[3]), t3 = D.toScreen(-4, 19); drag(p3, t3); ok('En punkt går att dra rätt', dist(D.draw.points[3], [-4, 19]) < 0.12, D.draw.points[3]); tap(...D.toScreen(...D.draw.points[0]));
+        const o = get(D.sel); ok('Tryck på första punkten sluter formen', S().objects.length === n + 1 && o.shape === 'poly' && o.type === 'byggnad' && near(Geo.area(o), 28, 0.6), o && Geo.area(o)); ok('Den är markerad med blad', D.panel.kind === 'object' && D.mode === 'select');
+        act('objectcorners'); ok('Hörnläge för objektet', D.mode === 'corners' && D.handles().length === 4 && D.midPoints().length === 4); let h = D.handles()[1].p, a0 = Geo.area(get(o.id)); drag(h, [h[0] + 30, h[1] - 30]); ok('Dra ett hörn', Geo.area(get(o.id)) > a0 && Geo.footprint(get(o.id)).length === 4);
+        let m = D.midPoints()[0].p; await wait(10); tap(...m); ok('Tryck på plus lägger till ett hörn', Geo.footprint(get(o.id)).length === 5 && D.corners.pick === 1); m = D.midPoints().find(k => k.i === 3).p; const u = store.undoLabel; drag(m, [m[0] - 30, m[1]]); ok('Dra i ett plus lägger till och flyttar i ett steg', Geo.footprint(get(o.id)).length === 6 && /formen/.test(u)); D.act('undo'); settle(); ok('… som ångras i ett steg', Geo.footprint(get(o.id)).length === 5);
+        ok('Ta bort hörn kräver ett valt hörn', q('[data-map-a=dropcorner]').disabled); tap(...D.handles()[1].p); act('dropcorner'); ok('Ta bort hörn', Geo.footprint(get(o.id)).length === 4); h = D.handles().map(k => k.p); drag(h[0], [1.6 * (h[1][0] + h[2][0]) / 2 - 0.6 * h[0][0], 1.6 * (h[1][1] + h[2][1]) / 2 - 0.6 * h[0][1]]); ok('Korsande sidor avvisas med besked', Geo.isSimple(Geo.footprint(get(o.id))) && /korsa/.test(toast()), toast()); act('cornersdone'); ok('Klar går tillbaka till objektets blad', D.sel === o.id && D.panel.kind === 'object' && D.mode === 'select');
+        D.act('plotcorners'); settle(); ok('Hörnläge för tomten', D.mode === 'corners' && !D.sel && D.handles().length === 4); a0 = Model.plotArea(S().plot); h = D.handles()[0].p; drag(h, [h[0], h[1] - 25]); ok('Dra ett tomthörn', Model.plotArea(S().plot) > a0); tap(...D.midPoints()[2].p); ok('Lägg till ett tomthörn', S().plot.outline.length === 5 && S().plot.roadSide === 2); act('dropcorner'); ok('Ta bort tomthörn', S().plot.outline.length === 4); act('cornersdone'); ok('Klar stänger', !D.panel && D.mode === 'select');
+        D.startDraw({ type: 'badd' }); settle(); act('close'); ok('Avbryt ritning', !D.draw && !D.panel && S().objects.length === n + 1);
+        await wait(340);
+      },
+      'Lager': async () => {
+        fresh(); const whole = D.view.z; D.act('layers'); settle(); ok('Hela tomten ryms ovanför lagerbladet', S().plot.outline.every(c => D.toScreen(...c)[1] < H() - D.cover)); q('.sheet-close').click(); settle(); ok('… och får sin storlek tillbaka', near(D.view.z, whole)); D.act('layers'); settle(); ok('Rutnät av från början', !svg('.map-grid').length); click('[data-map-layer=grid]'); ok('Rutnät på', svg('.map-grid').length === 2); ok('Mått längs gränsen', svg('.map-label-side').length > 0); click('[data-map-layer=measures]'); ok('Mått av', !svg('.map-label-side').length); ok('Vägen ritas', svg('.map-road').length === 1);
+        click('[data-map-layer=sun]'); change('[data-map-sundate]', '2026-06-21'); input('[data-map-sunhour]', '12'); let s = D.sun; ok('Skugglagret ritas ur Sun.raster', s && s.date === '2026-06-21' && s.hour === 12 && [...svg('image')].some(i => i.getAttribute('href') === s.url)); const noon = s.share; input('[data-map-sunhour]', '18.5'); ok('Tiden ändrar skuggan', D.sun.hour === 18.5 && D.sun.share < noon, [noon, D.sun.share]);
+        ok('Teckenförklaring och förbehåll', /Sol/.test(sheet().textContent) && /Skugga/.test(sheet().textContent) && /Uppskattning/.test(sheet().textContent) && /18\.30/.test(sheet().textContent)); input('[data-map-sunhour]', '4'); change('[data-map-sundate]', '2026-12-21'); ok('Natt', D.sun.night && /står för lågt/.test(sheet().textContent)); input('[data-map-sunhour]', '12'); q('.sheet-close').click(); settle(); const chip = D.root.querySelector('.map-sunchip'); ok('Tidpunkten syns på kartan när bladet är stängt', !chip.hidden && /21 dec/.test(chip.textContent), chip.textContent);
+        const img = new Image(); img.src = D.sun.url; await img.decode(); const c = document.createElement('canvas'); c.width = D.sun.raster.cols; c.height = D.sun.raster.rows; const x = c.getContext('2d'); D.setSun('2026-06-21', 12); settle(); const i2 = new Image(); i2.src = D.sun.url; await i2.decode(); x.drawImage(i2, 0, 0); const R = D.sun.raster; let wrong = 0; for (let k = 0; k < 400; k++) { const i = Math.floor(R.values.length * k / 400), row = Math.floor(i / R.cols), px = x.getImageData(i % R.cols, R.rows - 1 - row, 1, 1).data, v = R.values[i]; if (v === null ? px[3] !== 0 : v === 'sol' ? px[0] < 200 : px[2] < px[0]) wrong++; } ok('Bildpunkterna stämmer med rastret', wrong === 0, wrong);
+        const tree = get('Träd 1').id; map.select(tree); settle(); const before = D.sun.share; change('[data-map-dim="height"]', '25'); ok('Högre träd ger mer skugga', D.sun.share < before, [before, D.sun.share]);
+        map.setLayer('sun', false); settle(); ok('Skugglagret av', !svg('image').length); await D.setPhoto('data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="430" height="482"><rect width="430" height="482" fill="green"/></svg>')); settle(); const im = svg('[data-map=photo]')[0], t = im.getAttribute('transform').match(/-?[\d.]+(e-?\d+)?/g).map(Number), ph = S().plot.photo;
+        ok('Fotot ligger där tomten säger', nearP([t[0] * 100 + t[4], t[3] * 200 + t[5]], Model.imageToWorld(ph, [100, 200]), 1e-6)); D.act('layers'); settle(); input('[data-map-opacity]', '40'); ok('Fotots synlighet', im.isConnected ? im.getAttribute('opacity') === '0.4' : svg('[data-map=photo]')[0].getAttribute('opacity') === '0.4');
+        const v = JSON.stringify(D.view), pictured = D.photo.key; D.savePrefs(); mount(watched, { instant: true, photoDb: 'demo_odling_karta_test' }); D = map.debug; await until(() => D.photo); settle(); ok('Foto, lager och vy finns kvar efter omstart', D.photo && D.photo.key === pictured && svg('[data-map=photo]').length === 1 && JSON.stringify(D.view) === v && !D.layers.measures); D.act('layers'); settle(); act('dropphoto'); ok('Ta bort foto', !D.photo && !svg('[data-map=photo]').length); await until(() => /borttaget från enheten/.test(toast())); ok('Fotot är borta från enheten', /borttaget från enheten/.test(toast()), toast());
+      },
+      'Ny tomt': async () => {
+        fresh('tom'); const el = D.root.querySelector('.map-setup'); ok('Tre sätt att börja när tomt saknas', !el.hidden && el.querySelectorAll('button').length === 3 && D.root.querySelector('.map-tools').hidden && D.root.querySelector('.map-add').hidden);
+        el.querySelector('[data-map-a=newrect]').click(); settle(); q('[data-map-rect=w]').value = '25,5'; act('rectdone'); ok('Ofullständig rektangel ger fel i bladet', /Skriv bredd och längd/.test(q('.map-error').textContent) && !S().plot); q('[data-map-rect=l]').value = '40'; act('rectdone'); ok('Rektangel', S().plot && near(Model.plotArea(S().plot), 1020, 1e-6) && !D.modal && el.hidden && !D.root.querySelector('.map-add').hidden); D.act('undo'); settle(); ok('Ångra går tillbaka till början', !S().plot && !el.hidden);
+        // Traced from a photo with true north up: 40 x 60 m drawn at 0.1 m per px
+        const pic = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="600" height="800"><rect width="600" height="800" fill="#8a8"/><rect x="100" y="100" width="400" height="600" fill="#cda"/></svg>'), px = [[100, 100], [100, 700], [500, 700], [500, 100]], tapPx = p => tap(...D.toScreen(p[0], -p[1]));
+        await D.tracePhoto(pic); settle(); ok('Fotot visas för avritning', D.mode === 'draw' && svg('image').length === 1 && /Norr antas vara uppåt/.test(sheet().textContent)); down(150, 200); down(250, 200, 2); const zt = D.view.z; move(100, 200); move(300, 200, 2); up(100, 200); up(300, 200, 2); ok('Fotot går att zooma', D.view.z > zt * 1.9 && !D.draw.points.length); map.fit(); settle(); px.forEach(tapPx); ok('Fyra hörn', D.draw.points.length === 4); act('drawdone'); ok('Fråga om storlek', D.panel.kind === 'tracesize');
+        act('tracedone'); ok('Tomt mått ger fel', /Skriv måttet/.test(q('.map-error').textContent)); input('[data-map-tracevalue]', '2 400'); act('tracedone'); let p = S().plot; ok('Tomt med rätt yta och form', p && near(Model.plotArea(p), 2400, 0.5) && near(Model.sideLength(p, 0), 60, 0.4) && near(Model.sideLength(p, 1), 40, 0.4), p && [Model.plotArea(p), Model.sideLength(p, 0)]); ok('Norr är uppåt', p.outline[0][1] > p.outline[1][1] && p.outline[2][0] > p.outline[1][0]);
+        ok('Fotot blir ett lager på rätt plats', D.layers.photo && D.photo && svg('[data-map=photo]').length === 1 && px.every((q0, i) => nearP(Model.imageToWorld(p.photo, q0), p.outline[i], 0.4)));
+        await D.tracePhoto(pic); settle(); px.forEach(tapPx); tap(...D.toScreen(...D.draw.points[0])); click('[data-map-known=side]'); change('[data-map-traceside]', '1'); input('[data-map-tracevalue]', '30'); act('retrace'); ok('Tillbaka till hörnen', D.mode === 'draw' && D.draw.points.length === 4); act('drawdone'); act('tracedone'); ok('Skala från en sida', near(Model.sideLength(S().plot, 1), 30, 1e-2), Model.sideLength(S().plot, 1));
+        await D.tracePhoto(pic); settle(); const keep = JSON.stringify(S()); act('close'); ok('Avbryt lämnar tomten orörd', JSON.stringify(S()) === keep && !D.draw && D.mode === 'select');
+        const bad = new DataTransfer(); bad.items.add(new File(['x'], 'x.png', { type: 'image/png' })); D.act('newrect'); D.modal.h.close(); const f = D.root.querySelector('input[type=file]'); f.files = bad.files; f.dispatchEvent(new Event('change')); await until(() => /gick inte att läsa/.test(toast())); ok('Trasig bild ger besked', /gick inte att läsa/.test(toast()), toast());
+        const file = new File(['x'], 'y.png', { type: 'image/png' }); Object.defineProperty(file, 'size', { value: 60e6 }); Object.defineProperty(f, 'files', { configurable: true, get: () => [file] }); f.dispatchEvent(new Event('change')); await until(() => /för stor/.test(toast())); ok('För stor bild ger besked', /för stor/.test(toast()), toast()); delete f.files;
+      },
+      'Tomtkod': async () => {
+        fresh('v2'); ok('Omräknad karta visas', svg('.map-growing').length === 3 && S().plot.outline.length === 4); map.openSetup(); settle(); ok('Tomt och mått', D.modal.kind === 'setup' && q('[data-map-a=size]') && q('[data-map-a=plotcorners]') && q('[data-map-a=newcode]')); act('newcode');
+        const err = () => q('.map-error').textContent, fetchCode = async v => { q('[data-map-code]').value = v; q('[data-map-a=fetchcode]').click(); await until(() => D.modal.kind === 'template' || (err() && !q('[data-map-a=fetchcode]').disabled)); settle(); };
+        await fetchCode('../js/app'); ok('Otillåtna tecken avvisas', /bara bokstäverna/.test(err()), err()); await fetchCode('finns-inte'); ok('Okänd kod', /ingen tomt med koden finns-inte/.test(err()), err());
+        const oldFetch = window.fetch; window.fetch = () => Promise.reject(new TypeError('offline')); await fetchCode('uppland-2000'); ok('Utan internet', /internet/.test(err()), err()); window.fetch = async () => new Response('<html>'); await fetchCode('uppland-2000'); ok('Svar som inte är en tomt', /kunde inte läsas/.test(err()), err()); window.fetch = oldFetch;
+        const before = JSON.stringify(S()); await fetchCode(' Uppland-2000 '); ok('Sammanfattning före bytet', D.modal.kind === 'template' && /3 befintliga odlingar behålls med 2 grödor och 1 skörd/.test(sheet().textContent), sheet().textContent); ok('Visar vilken plats lådorna får', /Låda 1 → Häcken 1/.test(sheet().textContent) && /Häcken 3/.test(sheet().textContent)); ok('Inget är ändrat än', JSON.stringify(S()) === before); act('closemodal'); ok('Avbryt ändrar inget', JSON.stringify(S()) === before);
+        D.act('newcode'); settle(); await fetchCode('uppland-2000'); act('usetemplate'); const at = n => template.objects.find(o => o.name === n), same = (id, n) => nearP([get(id).x, get(id).y], [at(n).x, at(n).y]); ok('Tomten är bytt och ryms på skärmen', near(Model.plotArea(S().plot), 2000, 0.1) && S().plot.outline.every(c => { const p = D.toScreen(...c); return p[0] > 0 && p[0] < W() && p[1] > 0 && p[1] < H(); })); ok('Namn paras först, sedan ordning', same('obj-3', 'Häcken 3') && same('obj-1', 'Häcken 1') && same('obj-2', 'Häcken 2')); ok('Grödor och dagbok följde med', S().boxes['obj-1'].active.length === 1 && S().boxes['obj-1'].history.length === 1 && S().boxes['obj-3'].active[0].cropId === 'potatis');
+        D.act('undo'); settle(); ok('Hela bytet är ett ångra-steg', JSON.stringify(S()) === before);
+      },
+      'Tomtens mått': () => {
+        fresh(); map.openSetup(); settle(); act('size'); ok('Bladet börjar med sidan mot vägen', q('[data-map-side]').selectedOptions[0].textContent === 'Mot vägen' && q('[data-map-size=side]').value === '29,8', q('[data-map-size=side]').value); ok('Sidan är markerad på kartan', svg('.map-side-on').length === 1);
+        const c = S().plot.outline.map(p => D.toScreen(...p)), box = get('Soliga 1').w; change('[data-map-size=area]', '1 280'); ok('Ytan räknar om tomten', near(Model.plotArea(S().plot), 1280, 1e-6)); ok('Bilden står still på skärmen', S().plot.outline.every((p, i) => nearP(D.toScreen(...p), c[i], 1e-3))); ok('Lådan behåller sin storlek', get('Soliga 1').w === box); change('[data-map-side]', '0'); change('[data-map-size=side]', '20'); ok('En sida räknar om tomten', near(Model.sideLength(S().plot, 0), 20, 1e-6));
+        change('[data-map-size=area]', '-3'); ok('Orimlig yta avvisas med besked', near(Model.sideLength(S().plot, 0), 20, 1e-6) && toast(), toast()); change('[data-map-latitude]', '60,2'); ok('Latitud', S().plot.latitude === 60.2); D.act('undo'); D.act('undo'); D.act('undo'); settle(); ok('Ångra återställer mått och bild', near(Model.plotArea(S().plot), 2000, 0.1) && S().plot.outline.every((p, i) => nearP(D.toScreen(...p), c[i], 1e-3)));
+      },
+      'Lagring och avslut': async () => {
+        fresh(); watched.refuse = true; D.act('add'); settle(); click('[data-map-add="sten"]'); ok('Besked när telefonen inte kan spara', /kunde inte sparas på enheten/.test(toast()), toast()); watched.refuse = false;
+        fresh(); map.select(get('Häcken 2').id); settle(); store.commit(Model.deleteObject(S(), get('Häcken 2').id, { force: true })); settle(); ok('Objekt som tas bort utifrån avmarkeras', !D.sel && !D.panel); map.fit(); settle(); store.commit(Model.setPlot(S(), Model.newRectPlot(100, 100))); settle(); ok('Ny tomt utifrån passas in', S().plot.outline.every(c => { const p = D.toScreen(...c); return p[0] > 0 && p[0] < W() && p[1] > 0 && p[1] < H(); }));
+        ok('Okänt id ger false', map.select('finns-inte') === false); map.select(get('Häcken 1').id); settle(); map.destroy(); Sheet.settle(); ok('destroy() tar bort karta, blad och meddelanden', !$('karta').children.length && !document.querySelector('.map-toast, .sheet-layer')); store.commit(Model.addObject(S(), 'sten', 0, 0)); await wait(80); ok('… och slutar lyssna', !document.querySelector('.map-root')); map = null;
+        $('karta').style.display = 'none'; mount(watched, { instant: true, photoDb: 'demo_odling_karta_test' }); D = map.debug; map.select(get('Häcken 3').id); ok('Dold karta väntar', !D.panel); $('karta').style.display = ''; await until(() => D.panel, 1500); if (!D.panel) { map.refresh(); await wait(20); } settle(); // screenshot mode draws no frames and may not report the new size
+         ok('… och visar valet när den syns', D.panel && D.sel === get('Häcken 3').id);
+        ok('Appens egen data är orörd', real.every((k, i) => localStorage.getItem(k) === realBefore[i])); ok('Kartan sparar bara under sina nycklar', touched.every(k => [Model.STORAGE_KEY, 'odling_karta_v1'].includes(k)), [...new Set(touched)]);
+      }
+    };
+    const { dist } = Geo;
+    window.addEventListener('error', e => ok('Fel på sidan', false, e.message)); window.addEventListener('unhandledrejection', e => ok('Fel på sidan', false, String(e.reason && e.reason.stack)));
+    for (const [k, f] of Object.entries(tests)) { group = k; try { await f(); } catch (e) { ok('Körningen avbröts', false, e.message + ' ' + (e.stack || '').split('\n').slice(1, 4).join(' ')); } }
+    fresh(); Object.keys(localStorage).filter(k => k.startsWith(TPREF)).forEach(k => localStorage.removeItem(k));
+    const bad = out.filter(r => !r.ok).length; document.title = bad ? 'FAIL ' + bad : 'PASS ' + out.length;
+    const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), el = document.createElement('div'); let last = ''; el.id = 'test';
+    const row = r => `<p class="${r.ok ? 'ok' : 'fel'}"><b>${r.ok ? 'PASS' : 'FAIL'}</b> ${esc(r.name)}${r.ok || !r.info ? '' : ' (' + esc(r.info.slice(0, 400)) + ')'}</p>`;
+    el.innerHTML = `<h2>${out.length - bad} av ${out.length} kontroller godkända${bad ? ` – ${bad} FAIL` : ''}</h2>${bad ? out.filter(r => !r.ok).map(row).join('') + '<hr>' : ''}` + out.map(r => (r.group !== last ? `<p><strong>${last = r.group}</strong></p>` : '') + row(r)).join('');
+    document.body.appendChild(el); window.__karta.results = out; return out;
+  }
+})();
+</script>
+</body>
+</html>

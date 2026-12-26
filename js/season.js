@@ -43,6 +43,19 @@ const Season = (() => { // KARTA:sasong
   const harvestPeriods = crop => [0, 1, 2, 3, 4, 5].filter(i => periodCls(crop, i).includes('skörda'));
   const canStartNow = (crop, date) => ['plantera', ...SOWING].includes(periodCls(crop, currentPeriodIndex(date)));
 
+  // 'Så' or 'Plantera' for starting the crop at a date. Cloves, tubers and sets count as sowing in
+  // `cls`; only the label tells that they are planted.
+  function startVerb(crop, date) {
+    const p = (crop.perioder || [])[currentPeriodIndex(date)];
+    return p && (p.cls === 'plantera' || /^(Plantera|Sätt)/.test(p.label)) ? 'Plantera' : 'Så';
+  }
+
+  // Index of the first period from now on in which the crop can be sown or planted, or null.
+  function nextStartPeriod(crop, date) {
+    const now = currentPeriodIndex(date), i = [0, 1, 2, 3, 4, 5].find(n => ['plantera', ...SOWING].includes(periodCls(crop, (now + n) % 6)));
+    return i === undefined ? null : (now + i) % 6;
+  }
+
   // Plants that stay for years, recognised by their yearly care steps or by a first harvest after a year.
   function isPerennial(crop) { // KARTA:sasong-flerarig
     return (crop.careSteps || []).some(s => s.everyDays >= YEARLY) || !!(crop.growth && crop.growth.harvestDays[0] >= YEARLY);
@@ -87,6 +100,36 @@ const Season = (() => { // KARTA:sasong
     return currentPeriodIndex(today) === 5 ? result('resting', 'Vilar', 'vila') : result('growing', 'Växer', 'vårda');
   }
 
+  // Status of a growing object for its card and its colour on the map: { key, label }, or null if the
+  // object does not grow crops. Keys: ledig, vaxer, skorda, sen, vilar. The most urgent crop decides.
+  const STATUS_OF_STAGE = {
+    late: ['sen', 'Försenad'], ready: ['skorda', 'Redo att skörda'], continuous: ['skorda', 'Skördas löpande'],
+    growing: ['vaxer', 'Växer'], sprouting: ['vaxer', 'Gror'], undated: ['vaxer', 'Datum saknas'],
+    planned: ['vilar', 'Planerad'], over: ['vilar', 'Säsongen är över'], resting: ['vilar', 'Vilar']
+  };
+  function boxStatus(state, objectId, date) { // KARTA:sasong-ladstatus
+    const object = Model.getObject(state, objectId);
+    if (!object || !Model.isGrowing(object.type)) return null;
+    const { active } = Model.getEntry(state, objectId);
+    if (!active.length) return { key: 'ledig', label: 'Ledig' };
+    const factor = objectSunFactor(state, object), order = Object.keys(STATUS_OF_STAGE);
+    const stages = active.map(e => stage(CROPS[e.cropId], e.plantedDate, date, factor) || { key: 'undated' });
+    // The next planned crop comes first among several.
+    stages.sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key) || (a.key === 'planned' ? b.day - a.day : 0));
+    const [key, label] = STATUS_OF_STAGE[stages[0].key];
+    return { key, label: stages[0].key === 'planned' ? stages[0].label : label };
+  }
+
+  // The first harvest that has not begun yet: { objectId, cropId, date } or null.
+  function nextHarvest(state, date) {
+    const today = dateStr(toDate(date)), found = [];
+    state.objects.filter(o => Model.isGrowing(o.type)).forEach(o => Model.getEntry(state, o.id).active.forEach(e => {
+      const s = stage(CROPS[e.cropId], e.plantedDate, date, objectSunFactor(state, o));
+      if (s && s.fromDate > today) found.push({ objectId: o.id, cropId: e.cropId, date: s.fromDate });
+    }));
+    return found.sort((a, b) => a.date.localeCompare(b.date))[0] || null;
+  }
+
   const sunFactor = bucket => SUN_FACTOR[bucket] || 1;
   // Factor from the object's computed sun; 1 without a plot.
   function objectSunFactor(state, object) {
@@ -123,7 +166,7 @@ const Season = (() => { // KARTA:sasong
   function sowingTasks(ctx, o, entry, crop, s) {
     const start = toDate(entry.plantedDate), id = `${o.id}:${entry.cropId}:${entry.plantedDate}`;
     if (s.key === 'planned' && -s.day <= SOON_DAYS) {
-      const verb = periodCls(crop, currentPeriodIndex(start)) === 'plantera' ? 'Plantera' : 'Så';
+      const verb = startVerb(crop, start);
       ctx.add('sa', { key: `sa:${id}:planerad`, kind: 'planerad', rank: 0, objectId: o.id, cropId: entry.cropId, title: `${verb} ${cropName(crop).toLowerCase()}`, reason: `${Model.displayName(o)} · planerad ${formatDate(start)}`, estimate: false });
     }
     if (['ready', 'continuous', 'late'].includes(s.key) && !isPerennial(crop) && SOWING.includes(periodCls(crop, currentPeriodIndex(ctx.date)))) {
@@ -137,7 +180,7 @@ const Season = (() => { // KARTA:sasong
     const ids = Advice.sowCandidates(ctx.state, o.id, ctx.date, ctx.suggested);
     if (!ids.length) return;
     ids.forEach(id => { ctx.suggested[id] = (ctx.suggested[id] || 0) + 1; });
-    const idx = currentPeriodIndex(ctx.date), sow = ids.some(id => SOWING.includes(periodCls(CROPS[id], idx)));
+    const idx = currentPeriodIndex(ctx.date), sow = ids.some(id => startVerb(CROPS[id], ctx.date) === 'Så');
     ctx.add('sa', { key: `sa:${o.id}:ledig:${growingYear(ctx.date)}-${idx}`, kind: 'ledig', rank: 1, objectId: o.id, cropId: ids[0], cropIds: ids, title: `${sow ? 'Så' : 'Plantera'} ${inBox(o)}`, reason: `Ledig. Passar nu: ${ids.map(id => cropName(CROPS[id]).toLowerCase()).join(', ')}`, estimate: true });
   }
 
@@ -167,7 +210,7 @@ const Season = (() => { // KARTA:sasong
       const due = dueStep(step, daysBetween(anchor, ctx.date), s.to);
       if (!due) return;
       const often = step.everyDays ? ` · ungefär ${intervalText(step.everyDays)}` : '';
-      ctx.add('skot', { key: `skot:${o.id}:${entry.cropId}:${entry.plantedDate}:${step.id}:${due.n}`, kind: 'steg', rank: 0, objectId: o.id, cropId: entry.cropId, title: step.text, reason: `${cropName(crop)} ${inBox(o)}${often}`, dueDate: dateStr(addDays(anchor, due.from)), estimate: true });
+      ctx.add('skot', { key: `skot:${o.id}:${entry.cropId}:${entry.plantedDate}:${step.id}:${due.n}`, kind: 'steg', rank: 0, objectId: o.id, cropId: entry.cropId, stepId: step.id, title: step.text, reason: `${cropName(crop)} ${inBox(o)}${often}`, dueDate: dateStr(addDays(anchor, due.from)), estimate: true });
     });
   }
 
@@ -182,6 +225,20 @@ const Season = (() => { // KARTA:sasong
     if (w.from <= w.to) return today >= w.from && today <= w.to ? year : null;
     return today >= w.from ? year : today <= w.to ? year - 1 : null;
   }
+
+  // A calendar of berries or fruit trees seen as the six periods of a crop: [{ cls, label }].
+  const CALENDAR_CLS = { plantera: 'plantera', skorda: 'skörda' }; // the other kinds are care
+  const CLS_ORDER = ['plantera', 'vårda', 'skörda'];
+  function calendarPeriods(calendar) { // KARTA:sasong-kalenderperioder
+    const md = ([m, d]) => `${pad(m + 1)}-${pad(d)}`, inside = (x, from, to) => (from <= to ? x >= from && x <= to : x >= from || x <= to);
+    return PERIOD_LABELS.map((_, i) => {
+      const from = md(PERIOD_START[i]), to = md(PERIOD_END[i]);
+      const hit = (calendar || []).filter(w => inside(w.from, from, to) || inside(from, w.from, w.to)).map(w => CALENDAR_CLS[w.kind] || 'vårda');
+      const cls = CLS_ORDER.filter(c => hit.includes(c)), text = cls.join(' + ');
+      return cls.length ? { cls: cls.join('-'), label: text[0].toUpperCase() + text.slice(1) } : { cls: 'vila', label: 'Vila' };
+    });
+  }
+  const calendarNow = (calendar, date) => (calendar || []).filter(w => windowYear(w, toDate(date)) !== null);
 
   // One task per species, however many bushes or trees of it there are. Planting is left out,
   // because the plant already stands there.
@@ -201,7 +258,7 @@ const Season = (() => { // KARTA:sasong
   const windowDate = md => { const [m, d] = md.split('-').map(Number); return `${d} ${MONTHS[m - 1]}`; };
 
   // { skord: [...], sa: [...], skot: [...] }, most urgent first. A task: { key, group, kind, title,
-  // reason, estimate, done, objectId, objectIds?, cropId?, cropIds?, speciesId?, dueDate? }. `done` is
+  // reason, estimate, done, objectId, objectIds?, cropId?, cropIds?, stepId?, speciesId?, dueDate? }. `done` is
   // the date it was ticked off or null; the caller decides whether to show it.
   function tasks(state, date) { // KARTA:sasong-att-gora
     const out = { skord: [], sa: [], skot: [] }, today = toDate(date);
@@ -229,6 +286,6 @@ const Season = (() => { // KARTA:sasong
   return {
     PERIOD_LABELS, TASK_GROUPS, SUN_FACTOR, SOWING,
     toDate, dateStr, addDays, daysBetween, formatDate,
-    currentPeriodIndex, growingYear, periodCls, canStartNow, isPerennial, lateSowing, stage, sunFactor, objectSunFactor, guideFor, intervalText, dueStep, tasks
+    currentPeriodIndex, growingYear, periodCls, canStartNow, startVerb, nextStartPeriod, isPerennial, lateSowing, stage, sunFactor, objectSunFactor, guideFor, intervalText, dueStep, tasks, boxStatus, nextHarvest, calendarPeriods, calendarNow, windowDate
   };
 })();

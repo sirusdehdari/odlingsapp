@@ -16,19 +16,25 @@ Koden hittas med märken: sök på texten i kolumnen Märke, så kommer du till 
 | `js/crops.js` | Grödorna. Fälten förklaras överst i filen |
 | `js/berries.js` | Bärbuskar, med kalender per art |
 | `js/trees.js` | Fruktträd, med kalender per art |
-| `js/boxes.js` | Artlistor för träd och buskar, och det gamla gränssnittets typnamn |
+| `js/boxes.js` | Artlistor för träd och buskar |
+| `js/etiketter.js` | Namn på familjer, lägen och skötselnivåer, periodernas texter, grödgrupper och appens version |
 | `tomter/uppland-2000.json` | Användarens uppmätta tomt som mall |
 | `prototyp/tomt.html` | Godkänd prototyp av kartan, underlag för nästa steg |
 | `prototyp/layout.html` | Godkänd prototyp av layouten, underlag för nästa steg |
-| `js/app.js` | Det gamla gränssnittet, används tills senare steg ersätter det. Har inga märken |
-| `css/style.css` | Det gamla gränssnittets utseende |
-| `index.html` | Appens sida |
+| `index.html` | Appens sida, med felremsan och ordningen som filerna läses in i |
+| `js/app.js` | Skalet: flikar, datum, lagring och start. Adressvalen `?datum=`, `?demo=` och `?test=1` förklaras överst |
+| `js/ui-*.js` | En fil per skärm, `js/ui-delat.js` med det gemensamma |
+| `js/exempel.js` | Exempeldata för `?demo=` och självtestet |
+| `js/sjalvtest.js` | Självtest av skärmarna, öppna sidan med `?test=1` (med `&karta=nej` utan karta) |
+| `css/style.css` | Skalets och skärmarnas utseende |
 | `sw.js` | Offline-stöd: listan över filer som sparas på enheten |
 | `verktyg/test.js` | Tester för grundmodulerna, i grupper som blocken nedan hänvisar till |
 | `verktyg/kontroll-grodor.js` | Kontroll av innehållet i datafilerna |
 | `verktyg/karta-koll.js` | Kontroll av den här kartan |
 | `js/sheet.js`, `css/sheet.css` | Bladkomponenten som kartan och vyerna delar |
 | `prototyp/blad-demo.html` | Demo och självtest för bladkomponenten |
+| `js/map.js`, `css/map.css` | Kartan över tomten |
+| `prototyp/karta-demo.html` | Demo och självtest för kartan, med egen lagring |
 
 ## Ämnen
 
@@ -69,13 +75,14 @@ Beslut: B3, B14. Test: `test:Omräkning från v2`, `test:Omräkning, särfall`, 
 | `KARTA:modell-sakerhetskopia` | `js/model.js` | `Model.exportBackup` | Säkerhetskopia. Inläsningen är `importBackup` direkt efter |
 
 ### Redigera objekt
-Beslut: B14. Test: `test:Redigering`, `test:Borttagning och typbyte`, `test:Hörn`.
+Beslut: B14. Test: `test:Redigering`, `test:Borttagning och typbyte`, `test:Hörn`, `test:Fri form`.
 
 | Märke | Fil | Namn | Vad |
 |---|---|---|---|
 | `KARTA:modell-snapp` | `js/model.js` | `Model.snapPoint` | Snäpp till 0,1 m längs tomtens axel |
 | `KARTA:modell-ledig-plats` | `js/model.js` | `Model.freeSpot` | Ledig plats längst i norr |
 | `KARTA:modell-lagg-till` | `js/model.js` | `Model.addObject` | Lägg till |
+| `KARTA:modell-fri-form` | `js/model.js` | `Model.addPolygon` | Lägg till ett objekt i fri form från hörn i meter |
 | `KARTA:modell-flytta` | `js/model.js` | `Model.moveObject` | Flytta |
 | `KARTA:modell-storlek` | `js/model.js` | `Model.resizeObject` | Dra i ett hörnhandtag. Cirklar: `resizeCircle` |
 | `KARTA:modell-matt` | `js/model.js` | `Model.setDimension` | Skriv mått eller höjd |
@@ -87,7 +94,7 @@ Beslut: B14. Test: `test:Redigering`, `test:Borttagning och typbyte`, `test:Hör
 | `KARTA:modell-horn` | `js/model.js` | `Model.moveCorner` | Flytta, lägg till och ta bort hörn på ett objekt |
 
 ### Tomtens form och mått
-Beslut: B14, B15, B16, B18. Test: `test:Tomtens mått`, `test:Nya tomter`.
+Beslut: B14, B15, B16, B18. Test: `test:Tomtens mått`, `test:Nya tomter`, `test:Ny tomt över befintliga objekt`, `test:Sidan mot vägen`. `plot.roadSide` följer med när tomthörn läggs till och tas bort; `centrePlot` lägger en ny tomt över de objekt som finns.
 
 | Märke | Fil | Namn | Vad |
 |---|---|---|---|
@@ -97,7 +104,7 @@ Beslut: B14, B15, B16, B18. Test: `test:Tomtens mått`, `test:Nya tomter`.
 | `KARTA:modell-tomt-foto` | `js/model.js` | `Model.plotFromPhotoCorners` | Tomt avritad från ett flygfoto |
 
 ### Tomtmall
-Beslut: B15, B18. Test: `test:Tomtmallen`, `test:Läsa in tomtmall`. Mallen är `tomter/uppland-2000.json`.
+Beslut: B15, B18, B26. Test: `test:Tomtmallen`, `test:Läsa in tomtmall`, `test:Para ihop lådor med mallen`. Mallen är `tomter/uppland-2000.json`.
 
 | Märke | Fil | Namn | Vad |
 |---|---|---|---|
@@ -129,6 +136,7 @@ Beslut: B4, B19.1, B19.3, B19.8. Test: `test:Perioder och datum`, `test:Tillväx
 | `KARTA:sasong-stadium` | `js/season.js` | `Season.stage` | Stadium, även löpande skörd och fleråriga växter |
 | `KARTA:sasong-flerarig` | `js/season.js` | `Season.isPerennial` | Hur en flerårig växt känns igen |
 | `KARTA:sasong-solfaktor` | `js/season.js` | `Season.SUN_FACTOR` | Långsammare tillväxt med mindre sol |
+| `KARTA:sasong-kalenderperioder` | `js/season.js` | `calendarPeriods` | Bärens och fruktträdens kalender som sex perioder |
 | `KARTA:sasong-sen-sadd` | `js/season.js` | `Season.lateSowing` | Varning för sen sådd |
 
 ### Att göra
@@ -139,6 +147,7 @@ Beslut: B4, B17, B19.4, B19.5. Test: `test:Att göra`, `test:Riktiga grödor`.
 | `KARTA:sasong-att-gora` | `js/season.js` | `Season.tasks` | Listan i grupperna Skörda, Så och plantera, Sköt om |
 | `KARTA:sasong-skotselsteg` | `js/season.js` | `Season.dueStep` | När ett skötselsteg ska synas |
 | `KARTA:sasong-kalender` | `js/season.js` | `calendarTasks` | Uppgifter för bärbuskar och fruktträd på kartan |
+| `KARTA:sasong-ladstatus` | `js/season.js` | `boxStatus` | Lådans läge för korten och kartans färger, test `test:Lådans läge` |
 | `KARTA:rad-sa-nu` | `js/advice.js` | `Advice.sowCandidates` | Vad som passar att så nu i en ledig låda |
 
 ### Varningar och tips
@@ -183,12 +192,118 @@ Beslut: B4, B5, B10, B19.3, B19.4, B19.5, B19.6, B19.7. Kontroll: `node verktyg/
 | `KARTA:fruktdata` | `js/trees.js` | `FRUIT_TREES` | Fruktträd med råd och kalender |
 | `KARTA:kontroll-grodor` | `verktyg/kontroll-grodor.js` | `checkCrop` | Kontroll av fält, perioder, skötselsteg, kalender och att tillväxtdagar stämmer med säsongen |
 
+### Kartan
+Beslut: B11, B13, B14, B16, B18, B23, B26. Självtest: öppna `prototyp/karta-demo.html` med `?test=1`. Användningen beskrivs överst i `js/map.js`; utseendet finns i `css/map.css`. All ändring av data går genom `Model`, och kartan sparar bara vy och lager själv.
+
+| Märke | Fil | Namn | Vad |
+|---|---|---|---|
+| `KARTA:karta` | `js/map.js` | `PlotMap` | Modulen, med `mount` och dess inställningar |
+| `KARTA:karta-vy` | `js/map.js` | `fitTarget` | Passa in tomten. Omräkning mellan skärm och meter ligger strax före |
+| `KARTA:karta-ritning` | `js/map.js` | `drawWorld` | Tomt, väg, foto, rutnät, skugga och objekt |
+| `KARTA:karta-namn` | `js/map.js` | `drawOver` | Namn, mått och handtag, som behåller sin storlek på skärmen |
+| `KARTA:karta-sol` | `js/map.js` | `sunLayer` | Lagret för sol och skugga |
+| `KARTA:karta-foto` | `js/map.js` | `photoStore` | Flygfotot på enheten. Läses in och sparas i `loadPhoto` och `keepPhoto` |
+| `KARTA:karta-andra` | `js/map.js` | `apply` | Sparar en ändring och visar fel |
+| `KARTA:karta-grepp` | `js/map.js` | `pickTarget` | Vad ett drag från en punkt gör |
+| `KARTA:karta-kantskroll` | `js/map.js` | `autoPan` | Kartan följer med när något dras mot kanten |
+| `KARTA:karta-tryck` | `js/map.js` | `tap` | Tryck och dubbeltryck |
+| `KARTA:karta-blad` | `js/map.js` | `PANELS` | Bladen där kartan går att använda samtidigt |
+| `KARTA:karta-objektblad` | `js/map.js` | `objectHtml` | Plats och mått, typ, art och åtgärder för valt objekt |
+| `KARTA:karta-dialoger` | `js/map.js` | `MODALS` | Palett, meny, frågor och tomtens uppstart |
+| `KARTA:karta-bekrafta` | `js/map.js` | `withConfirm` | Frågar innan grödor och dagbok försvinner |
+| `KARTA:karta-fri-form` | `js/map.js` | `startDraw` | Rita fri form, och rita av tomten från foto |
+| `KARTA:karta-horn` | `js/map.js` | `startCorners` | Ändra hörn på ett objekt eller tomten |
+| `KARTA:karta-ny-tomt` | `js/map.js` | `usePlot` | Lägger in en ny tomt |
+| `KARTA:karta-tomtkod` | `js/map.js` | `fetchTemplate` | Hämtar en färdig tomt med tomtkod |
+
 ### Blad (uppdragbar panel)
 Beslut: B13, B17. Självtest: öppna `prototyp/blad-demo.html` med `?test=1`. Användningen beskrivs överst i `js/sheet.js`; utseendet finns i `css/sheet.css`.
 
 | Märke | Fil | Namn | Vad |
 |---|---|---|---|
 | `KARTA:blad` | `js/sheet.js` | `Sheet` | Blad med lägen, drag i handtaget, blad ovanpå blad och tangentbordshantering |
+
+### Skal, flikar och start
+Beslut: B3, B13, B17. Test: `test:Offline och version`, självtestet. `js/app.js` beskriver `ctx`, som alla skärmar får.
+
+| Märke | Fil | Namn | Vad |
+|---|---|---|---|
+| `KARTA:app` | `js/app.js` | `App` | Modulen, även `window.__app` för skript |
+| `KARTA:app-start` | `js/app.js` | `start` | Startar appen på en lagring |
+| `KARTA:app-flikar` | `js/app.js` | `go` | Byter flik. Varje flik behåller sin plats |
+| `KARTA:app-remsor` | `js/app.js` | `banners` | Remsor för testdatum, exempeldata och misslyckad sparning |
+| `KARTA:app-sparfel` | `js/app.js` | `watchSaving` | Upptäcker när enheten inte kan spara, även ändringar från kartan |
+| `KARTA:app-karta` | `js/app.js` | `drawMap` | Startar kartan i fliken Tomt, eller visar att den saknas |
+| `KARTA:app-lada` | `js/app.js` | `openBox` | Lådans panel i ett blad |
+| `KARTA:felremsa` | `index.html` | `showError` | Remsa vid skriptfel |
+| `KARTA:utseende` | `css/style.css` | `:root` | Färger, typsnitt och lägenas färger |
+| `KARTA:offline` | `sw.js` | `CACHE_NAME` | Filer som sparas för användning utan nät |
+| `KARTA:version` | `js/etiketter.js` | `APP_VERSION` | Versionen som visas i Inställningar |
+
+### Gemensamt för skärmarna
+Beslut: B2, B4. Test: självtestet.
+
+| Märke | Fil | Namn | Vad |
+|---|---|---|---|
+| `KARTA:ui` | `js/ui-delat.js` | `Ui` | Text, ikoner, datum, knapphändelser |
+| `KARTA:ui-katalog` | `js/ui-delat.js` | `ITEMS` | Grönsaker, bär och fruktträd i en form |
+| `KARTA:ui-remsa` | `js/ui-delat.js` | `strip` | Säsongsremsan med sex perioder |
+| `KARTA:ui-spara` | `js/ui-delat.js` | `commit` | Sparar en ändring och säger hur det gick |
+| `KARTA:ui-meddelande` | `js/ui-delat.js` | `toast` | Meddelande med Ångra |
+| `KARTA:etiketter` | `js/etiketter.js` | `FAMILY_LABEL` | Namn på familjer, näringskrav, lägen och skötselnivåer |
+| `KARTA:kategorier` | `js/etiketter.js` | `CATEGORIES` | Grödgrupper med färg |
+
+### Idag
+Beslut: B4, B17, B24. Test: självtestets grupper Att göra och Första starten.
+
+| Märke | Fil | Namn | Vad |
+|---|---|---|---|
+| `KARTA:ui-idag` | `js/ui-idag.js` | `TodayView` | Veckans uppgifter, odlingarna och startlägena |
+| `KARTA:ui-idag-tomtbild` | `js/ui-idag.js` | `thumbnail` | Liten bild av tomten |
+
+### Lådans panel
+Beslut: B4, B6, B7, B8, B25. Test: självtestets grupper Grödor i lådan, Skörd och Råd. Används även av kartan.
+
+| Märke | Fil | Namn | Vad |
+|---|---|---|---|
+| `KARTA:ui-lada` | `js/ui-lada.js` | `BoxPanel` | Grödor, skörd, råd, växtföljd och lådans dagbok |
+| `KARTA:ui-lada-valj` | `js/ui-lada.js` | `openPicker` | Välj gröda och datum |
+
+### Grödor och kort
+Beslut: B4, B5, B17, B19.4, B19.5. Test: `test:Kalender som perioder`, självtestets grupper Grödlistan och Kort.
+
+| Märke | Fil | Namn | Vad |
+|---|---|---|---|
+| `KARTA:ui-grodor` | `js/ui-grodor.js` | `CropList` | Listan med sökning |
+| `KARTA:ui-grodor-filter` | `js/ui-grodor.js` | `hits` | Vad sökning och filter släpper igenom |
+| `KARTA:ui-kort` | `js/ui-kort.js` | `CropCard` | Kortet med Översikt, Skötsel, Problem och Skörd |
+| `KARTA:ui-kort-tidslinje` | `js/ui-kort.js` | `timeline` | Skötselsteg i tid, med det som är aktuellt nu |
+
+### Dagbok
+Beslut: B8, B17. Test: självtestets grupp Dagbok.
+
+| Märke | Fil | Namn | Vad |
+|---|---|---|---|
+| `KARTA:ui-dagbok` | `js/ui-dagbok.js` | `Diary` | Fliken och raderna, med anteckningar som går att ändra |
+| `KARTA:ui-dagbok-poster` | `js/ui-dagbok.js` | `entries` | Alla skördar, nyast först |
+
+### Inställningar
+Beslut: B3, B11, B17. Test: självtestets grupper Säkerhetskopia och Latitud.
+
+| Märke | Fil | Namn | Vad |
+|---|---|---|---|
+| `KARTA:ui-installningar` | `js/ui-installningar.js` | `Settings` | Bladet med alla inställningar |
+| `KARTA:ui-exportera` | `js/ui-installningar.js` | `exportBackup` | Exportera via delning eller hämtning |
+| `KARTA:ui-importera` | `js/ui-installningar.js` | `importText` | Läsa in en kopia efter bekräftelse |
+| `KARTA:ui-latitud` | `js/ui-installningar.js` | `locate` | Latitud från platsen |
+
+### Självtest och exempeldata
+Beslut: B3, B20.
+
+| Märke | Fil | Namn | Vad |
+|---|---|---|---|
+| `KARTA:sjalvtest` | `js/sjalvtest.js` | `SelfTest` | Kör appen på en egen lagring och skriver en lista med PASS och FAIL |
+| `KARTA:exempeldata` | `js/exempel.js` | `Samples` | En säsong på mallens tomt, tomt läge och data från rutnätsversionen |
 
 ## Så hålls kartan aktuell
 

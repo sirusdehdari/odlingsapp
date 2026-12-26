@@ -1,12 +1,13 @@
 // State version 3 and everything that changes it. No DOM access; storage is always passed in.
 //
 // State: { version: 3,
-//          plot: null | { outline: [[x, y], ...], latitude, axisDeg, areaConfirmed, photo? },
+//          plot: null | { outline: [[x, y], ...], latitude, axisDeg, areaConfirmed, photo?, roadSide? },
 //          objects: [{ id, type, shape, x, y, w, l, rot, r, points, height, name, kind, species, approx }],
 //          boxes: { [objectId]: { active: [{ cropId, plantedDate }], history: [{ cropId, plantedDate, harvestedDate, note }] } },
 //          done: { [taskKey]: 'YYYY-MM-DD' } }
 // Object geometry is described in geo.js. plot.photo is optional and holds only where an aerial
-// photo lies (never the picture): { w, h, mPerPx, ox, oy }, see imageToWorld.
+// photo lies (never the picture): { w, h, mPerPx, ox, oy }, see imageToWorld. plot.roadSide is the
+// index of the side that faces a road, drawn for orientation only.
 //
 // Every editing function takes a state, leaves it untouched and returns
 //   { ok: true, state, label, ... }  or  { ok: false, reason, message }.
@@ -134,6 +135,18 @@ const Model = (() => { // KARTA:modell
     Object.assign(o, without(props, 'id', 'type'));
     const boxes = isGrowing(type) ? { ...state.boxes, [id]: emptyEntry() } : state.boxes;
     return ok({ ...state, objects: [...state.objects, o], boxes }, 'lade till ' + displayName(o), { id });
+  }
+
+  // Free-form object from corners in world metres, for the types that are normally rectangles.
+  function addPolygon(state, type, corners) { // KARTA:modell-fri-form
+    const t = PALETTE[type];
+    if (!t || t.shape !== 'rect' || !Array.isArray(corners) || !corners.every(isPoint)) return fail('invalid', 'Formen kunde inte läggas till.');
+    if (corners.length < 3) return fail('invalid', 'Formen behöver minst tre hörn.');
+    if (!Geo.isSimple(corners)) return fail('crossing', 'Sidorna får inte korsa varandra.');
+    const base = { id: nextId(state), type, shape: 'poly', x: 0, y: 0, rot: tidy(axisOf(state)), name: uniqueName(state, t.label), ...(t.height ? { height: t.height } : {}) };
+    const o = withPoints(base, corners.map(p => Geo.toLocal(base, p)));
+    const boxes = isGrowing(type) ? { ...state.boxes, [o.id]: emptyEntry() } : state.boxes;
+    return ok({ ...state, objects: [...state.objects, o], boxes }, 'ritade ' + displayName(o), { id: o.id });
   }
 
   // "approx" on a growing object is about its place, so placing it by hand settles it. On measured
@@ -329,13 +342,15 @@ const Model = (() => { // KARTA:modell
 
   // The axis follows a four-sided plot. With other corner counts it is left alone, because the axis
   // of an irregular shape could jump while a corner is dragged.
-  function editPlotCorners(state, change) {
+  function editPlotCorners(state, change, roadSide = r => r) {
     if (!state.plot) return noPlot();
     const outline = change(state.plot.outline);
     if (!outline) return fail('invalid', 'Hörnet kunde inte ändras.');
     if (!Geo.isSimple(outline)) return fail('crossing', 'Tomtens sidor får inte korsa varandra.');
     const axisDeg = outline.length === 4 && state.plot.outline.length === 4 ? Geo.longAxisDeg(outline) : state.plot.axisDeg;
-    return ok({ ...state, plot: { ...state.plot, outline, axisDeg } }, 'ändrade tomtgränsen');
+    const plot = { ...state.plot, outline, axisDeg };
+    if (num(plot.roadSide)) plot.roadSide = roadSide(plot.roadSide);
+    return ok({ ...state, plot }, 'ändrade tomtgränsen');
   }
   function movePlotCorner(state, index, dx, dy) { // KARTA:modell-tomthorn
     return editPlotCorners(state, points => {
@@ -344,8 +359,10 @@ const Model = (() => { // KARTA:modell
       return points.map((q, i) => (i === index ? p : q));
     });
   }
-  const addPlotCorner = (state, index) => editPlotCorners(state, points => (points[index] ? insertMidpoint(points, index) : null));
-  const removePlotCorner = (state, index) => editPlotCorners(state, points => (points[index] && points.length > 3 ? points.filter((_, i) => i !== index) : null));
+  const addPlotCorner = (state, index) => editPlotCorners(state, points => (points[index] ? insertMidpoint(points, index) : null), r => (r > index ? r + 1 : r));
+  // The two sides that met in the corner become one.
+  const removePlotCorner = (state, index) => editPlotCorners(state, points => (points[index] && points.length > 3 ? points.filter((_, i) => i !== index) : null),
+    r => (r < index ? r : r > 0 ? r - 1 : state.plot.outline.length - 2));
 
   function setLatitude(state, latitude) {
     if (!state.plot) return noPlot();
@@ -383,6 +400,15 @@ const Model = (() => { // KARTA:modell
     return { plot: { outline, latitude, axisDeg: Geo.longAxisDeg(outline), areaConfirmed: true, photo: transform }, transform };
   }
 
+  // Moves a plot and its photo so that the plot's centre lies at `point`. A new plot has an origin of
+  // its own; this puts it over the objects that are already there.
+  function centrePlot(plot, point) {
+    const c = Geo.centroid(plot.outline), dx = point[0] - c[0], dy = point[1] - c[1], f = plot.photo;
+    const moved = { ...plot, outline: plot.outline.map(p => [tidy(p[0] + dx), tidy(p[1] + dy)]) };
+    if (f) moved.photo = { ...f, ox: f.ox - dx / f.mPerPx, oy: f.oy + dy / f.mPerPx };
+    return moved;
+  }
+
   // Puts in a new plot and keeps the objects where they are.
   function setPlot(state, plot) {
     if (!validPlot(plot)) return fail('invalid', 'Tomtens mått kunde inte användas.');
@@ -390,9 +416,10 @@ const Model = (() => { // KARTA:modell
   }
 
   // Replaces the plot and everything that is not grown in. Existing growing objects keep id, type,
-  // name, crops and history and take over the template's box places (position and size) in the order
-  // they were created. Extra ones keep their size and stand in a row at the north end; missing ones
-  // are created empty. With { dryRun: true } nothing but the summary is returned.
+  // name, crops and history and take over the template's box places (position and size): first the
+  // place with the same name, then the places left over in the order the objects were created. Extra
+  // objects keep their size and stand in a row at the north end; missing ones are created empty.
+  // With { dryRun: true } nothing but the summary is returned.
   function applyPlotTemplate(state, template, { dryRun = false } = {}) { // KARTA:modell-mall
     if (!template || !validPlot(template.plot) || !Array.isArray(template.objects) || !template.objects.every(o => validObject({ id: 'x', ...o }))) {
       return fail('invalid', 'Tomtmallen kunde inte läsas.');
@@ -400,14 +427,20 @@ const Model = (() => { // KARTA:modell
     const existing = state.objects.filter(o => isGrowing(o.type));
     const slots = template.objects.filter(o => isGrowing(o.type));
     const geometry = o => Object.fromEntries(['shape', 'x', 'y', 'w', 'l', 'rot', 'r', 'points', 'approx'].filter(k => o[k] !== undefined).map(k => [k, o[k]]));
-    const kept = existing.slice(0, slots.length).map((o, i) => ({ ...without(o, 'shape', 'x', 'y', 'w', 'l', 'rot', 'r', 'points', 'approx'), ...geometry(slots[i]) }));
+    const sameName = (a, b) => displayName(a).trim().toLowerCase() === displayName(b).trim().toLowerCase();
+    const slotOf = new Map(), left = new Set(slots);
+    const pair = (o, slot) => { if (slot) { slotOf.set(o, slot); left.delete(slot); } };
+    existing.forEach(o => pair(o, [...left].find(slot => sameName(o, slot))));
+    existing.filter(o => !slotOf.has(o)).forEach(o => pair(o, [...left][0]));
+    const paired = existing.filter(o => slotOf.has(o));
+    const kept = paired.map(o => ({ ...without(o, 'shape', 'x', 'y', 'w', 'l', 'rot', 'r', 'points', 'approx'), ...geometry(slotOf.get(o)) }));
 
     // Existing ids stay reserved, also those of removed objects.
     let next = { ...state, plot: template.plot, objects: kept, boxes: { ...state.boxes } };
     let number = Number(nextId(state).slice(1));
     const add = o => { next.objects = [...next.objects, o]; };
     const createdNames = [], addedNames = [];
-    slots.slice(kept.length).forEach(slot => {
+    left.forEach(slot => {
       const wanted = displayName(slot), others = [...next.objects, ...existing];
       const name = others.some(o => o.name === wanted) ? uniqueName({ objects: [...others, ...slots] }, wanted.replace(/ \d+$/, '')) : wanted;
       const o = { ...slot, id: 'o' + number++, name };
@@ -416,7 +449,7 @@ const Model = (() => { // KARTA:modell
       createdNames.push(o.name);
     });
     template.objects.filter(o => !isGrowing(o.type)).forEach(o => { add({ ...o, id: 'o' + number++ }); addedNames.push(displayName(o)); });
-    const extra = existing.slice(slots.length);
+    const extra = existing.filter(o => !slotOf.has(o));
     extra.forEach(o => {
       const s = Geo.size(o), spot = freeSpot(next, s.w, s.l);
       add({ ...o, x: spot.x, y: spot.y, ...(o.shape === 'circle' ? {} : { rot: spot.rot }), approx: true });
@@ -426,7 +459,7 @@ const Model = (() => { // KARTA:modell
     const count = key => existing.reduce((n, o) => n + getEntry(state, o.id)[key].length, 0);
     const summary = {
       plotName: template.name || '', areaM2: Math.round(plotArea(template.plot)),
-      kept: kept.map((o, i) => ({ id: o.id, name: displayName(o), slot: displayName(slots[i]) })),
+      kept: kept.map((o, i) => ({ id: o.id, name: displayName(o), slot: displayName(slotOf.get(paired[i])) })),
       extra: extra.map(o => ({ id: o.id, name: displayName(o) })),
       created: createdNames, added: addedNames,
       removed: removed.map(o => ({ id: o.id, name: displayName(o), type: o.type })),
@@ -438,7 +471,7 @@ const Model = (() => { // KARTA:modell
 
   function templateSummaryText(s) {
     const n = (k, one, many) => (k === 1 ? `1 ${one}` : `${k} ${many}`);
-    const parts = [`Tomten blir ${s.areaM2} m².`];
+    const parts = [`Tomten blir ${String(s.areaM2).replace(/\B(?=(\d{3})+$)/g, '\u00a0')} m².`];
     const boxes = s.kept.length + s.extra.length;
     if (boxes) parts.push(`${n(boxes, 'befintlig odling', 'befintliga odlingar')} behålls med ${n(s.activeCrops, 'gröda', 'grödor')} och ${n(s.historyEntries, 'skörd i dagboken', 'skördar i dagboken')}, men flyttas till nya platser.`);
     if (s.extra.length) parts.push(`${s.extra.map(o => o.name).join(', ')} får inte plats i mallen och ställs längst i norr.`);
@@ -714,10 +747,10 @@ const Model = (() => { // KARTA:modell
   return {
     STORAGE_KEY, OLD_STORAGE_KEY, BROKEN_STORAGE_KEY, DEFAULT_LATITUDE, MAX_CROPS_PER_BOX, PALETTE, DRAW_ORDER,
     isGrowing, emptyState, getObject, getEntry, hasCropData, displayName, speciesName, plotArea, sideLength, hitTest, snapPoint, freeSpot,
-    addObject, moveObject, resizeObject, resizeCircle, setDimension, rotateObject, duplicateObject, deleteObject, changeType, renameObject, setSpecies,
+    addObject, addPolygon, moveObject, resizeObject, resizeCircle, setDimension, rotateObject, duplicateObject, deleteObject, changeType, renameObject, setSpecies,
     moveCorner, addCorner, removeCorner,
     rescalePlot, setPlotArea, setPlotSide, movePlotCorner, addPlotCorner, removePlotCorner, setLatitude,
-    newRectPlot, imageToWorld, plotFromPhotoCorners, setPlot, applyPlotTemplate,
+    newRectPlot, imageToWorld, plotFromPhotoCorners, centrePlot, setPlot, applyPlotTemplate,
     addCrop, updateCrop, removeCrop, harvestCrop, setHistoryNote, setDone,
     normalize, migrateV2, cellsOutline, load, save, exportBackup, importBackup, createStore
   };

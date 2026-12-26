@@ -1,12 +1,5 @@
-// Static option lists for the plot grid's type-picker. Species content here
-// is intentionally minimal (labels only) - full care-info cards for trees
-// and additional bushes are later work, not needed for placing objects.
-
-const OBJECT_TYPE_LABELS = {
-  gras: '🌱 Gräs', trad: '🌳 Träd', buske: '🫐 Buske', sten: '🪨 Sten',
-  grusgang: '⬜ Grusgång/sten', byggnad: '🏠 Byggnad', altan: '🪵 Altan',
-  hack: '🌲 Häck', box: '📦 Odlingslåda'
-};
+// The species to choose between for trees and bushes on the plot. Those with a guide have the same id
+// in trees.js and berries.js.
 
 const TREE_SPECIES = {
   frukt: [
@@ -28,8 +21,7 @@ const TREE_SPECIES = {
   ]
 };
 
-// Reuses BERRIES ids where a fruiting bush already has a full guide entry
-// (see berries.js); "ovrigt" covers purely ornamental bushes.
+// "ovrigt" covers purely ornamental bushes.
 const BUSH_SPECIES = [
   { id: 'rodavinbar', name: 'Röda vinbär' },
   { id: 'svartavinbar', name: 'Svarta vinbär' },

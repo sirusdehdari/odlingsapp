@@ -1,4 +1,5 @@
-// Kontrollerar innehållet i js/crops.js, js/berries.js och js/trees.js.
+// Kontrollerar innehållet i js/crops.js, js/berries.js och js/trees.js, och att etiketterna i
+// js/etiketter.js täcker dem.
 // Kör från webapp/:  node verktyg/kontroll-grodor.js
 // Skriver ut varje fel och en sammanfattning. Avslutar med kod 1 om något är fel.
 const fs = require('fs');
@@ -11,16 +12,11 @@ const read = file => fs.readFileSync(path.join(JS_DIR, file), 'utf8');
 // Filerna är vanliga skript med globala const. De körs i samma sammanhang, och
 // det sista uttrycket plockar ut värdena (const hamnar inte på sandlådeobjektet).
 const context = vm.createContext({});
-['crops.js', 'berries.js', 'trees.js'].forEach(f => vm.runInContext(read(f), context, { filename: f }));
+['crops.js', 'berries.js', 'trees.js', 'etiketter.js'].forEach(f => vm.runInContext(read(f), context, { filename: f }));
 const { CROPS, BERRIES, FRUIT_TREES } = vm.runInContext('({ CROPS, BERRIES, FRUIT_TREES })', context);
 
-// app.js kräver en webbläsare, så bara objektet FAMILY_LABEL läses ut ur texten.
-const familyMatch = read('app.js').match(/const FAMILY_LABEL = (\{[\s\S]*?\n\});/);
-if (!familyMatch) {
-  console.error('FEL  hittar inte FAMILY_LABEL i js/app.js');
-  process.exit(1);
-}
-const FAMILIES = Object.keys(vm.runInNewContext(`(${familyMatch[1]})`));
+const { FAMILY_LABEL, CATEGORIES, CATEGORY_CROPS, FAMILY_CATEGORY, categoryOf } = vm.runInContext('({ FAMILY_LABEL, CATEGORIES, CATEGORY_CROPS, FAMILY_CATEGORY, categoryOf })', context);
+const FAMILIES = Object.keys(FAMILY_LABEL);
 
 const ALLOWED_CLS = ['så', 'plantera', 'vårda', 'skörda', 'vila', 'så-skörda', 'vårda-skörda'];
 const ALLOWED = {
@@ -226,6 +222,14 @@ function checkCrop(id, c) { // KARTA:kontroll-grodor
 }
 
 Object.entries(CROPS).forEach(([id, c]) => checkCrop(id, c));
+
+// Varje växtfamilj hör till en grupp med symbol och färg, och undantagen gäller grödor som finns.
+FAMILIES.forEach(f => { if (!CATEGORIES[FAMILY_CATEGORY[f]]) error(`etiketter.js ${f}`, 'familjen saknar giltig grupp i FAMILY_CATEGORY'); });
+Object.entries(CATEGORY_CROPS).forEach(([group, ids]) => ids.forEach(id => {
+  if (!CATEGORIES[group]) error(`etiketter.js ${group}`, 'gruppen finns inte i CATEGORIES');
+  if (!CROPS[id]) error(`etiketter.js ${id}`, 'grödan i CATEGORY_CROPS finns inte');
+  else if (categoryOf(id, CROPS[id]) !== group) error(`etiketter.js ${id}`, 'grödan står i flera grupper');
+}));
 [['bärbuske', BERRIES], ['fruktträd', FRUIT_TREES]].forEach(([kind, bank]) => {
   Object.entries(bank).forEach(([id, entry]) => {
     checkText(`${kind} ${id}`, 'vattning', entry.vattning);

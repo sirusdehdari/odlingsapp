@@ -57,10 +57,19 @@ Beslut som gäller för projektet. Nya beslut läggs sist och får nästa B-numm
 - **B25. Råd.** Avstånd mellan objekt mäts kant till kant. Växtföljdsförslagen hoppar över solgrödor i skuggiga lådor. Tröskeln för växtföljdsförslag behålls: hellre få och tydliga förslag än många svaga. Varningen för sen sådd upphör när skörden har börjat.
 - **B26. Tomtmall och befintliga lådor.** När en mall läses in paras befintliga lådor först ihop med mallens platser efter namn, därefter i den ordning de skapades.
 
+## Detaljer från steg 2 (26 dec 2026)
+
+- **B27. Kartan i appen.** Ångra, Lager och Meny ligger som knappar på kartan; appen äger rubrikraden. Sidan mot vägen är data (`plot.roadSide`); andra tomter har ingen väg. Att ett objekt är ungefärligt står i text i bladet, inte som streckad kontur. Fri form finns för byggnad, altan, grus och bädd, och deras hörn går att ändra. En ny rektangulär eller avritad tomt läggs mitt över den gamla; objekten står kvar. Sol/skugga-lagret minns inte sitt läge mellan gångerna och räknar i soltid (12 är ungefär kl. 13 sommartid). Varje flygfoto sparas på enheten under tomtens läge, så att ångra hittar rätt bild. Latitud ändras under Tomtens mått och under Inställningar.
+- **B28. Vyerna.** Att lägga till, ändra datum på och ta bort en gröda sparas direkt, med Ångra i ett meddelande; bara skörd väntar på "Spara skörd" (B8). Avbockade uppgifter ligger kvar överstrukna tills fliken öppnas igen och hamnar sedan under "Visa avklarade". Uppskattningar märks med ≈. Tryck på en skörde- eller såuppgift öppnar lådan; tryck på en skötseluppgift öppnar grödkortet vid Skötsel. Sättlök, klyftor och knölar "planteras" i uppgifterna, inte "sås". Om sparningen misslyckas visas en röd remsa tills en sparning lyckas.
+- **B29. Visning och test.** `?demo=uppland|tom|utan-odling|v2` visar exempeldata utan att röra det som är sparat. `?datum=ÅÅÅÅ-MM-DD` låter appen räkna med ett annat datum och säger det i en remsa. Självtester: `/?test=1` (appen) och `prototyp/karta-demo.html?test=1` (kartan), båda på egen lagring. Etiketter för växtfamilj och näringskrav ligger i `js/etiketter.js`.
+- **B30. Tomtkod.** Användarens tomt hämtas under Inställningar → Tomt och mått → Hämta färdig tomt med koden `uppland-2000` (B18).
+
 ## Nästa steg
 
-Läge 26 dec 2026: prototyperna `prototyp/tomt.html` och `prototyp/layout.html` är godkända som riktning (B14, B17). Tio nya grödor ligger i `main`. Ombyggnaden pågår på grenen `ombyggnad`:
+Läge 26 dec 2026: ombyggnaden (B14, B17, B19) är klar och sammanslagen med `main`. Kontrollerna ger 0 fel: `node verktyg/test.js`, `node verktyg/karta-koll.js`, `node verktyg/kontroll-grodor.js`, samt självtesterna i B29.
 
-1. Klart: datamodell v3 med omräkning från v2 (`js/model.js`, `js/geo.js`), säsongs- och rådlogik (`js/season.js`, `js/advice.js`), sol/skugga i meter (`js/sun.js`), bladkomponent (`js/sheet.js`), tomtmall (`tomter/uppland-2000.json`), tester, `KARTA.md`, ny data per gröda.
-2. Pågår: kartan i appen (`js/map.js`, från `prototyp/tomt.html`) och de nya vyerna (`index.html`, `js/app.js` med flera, från `prototyp/layout.html`, förslag A). Det gamla gränssnittet i `js/app.js` ersätts.
-3. Återstår: sammanfogning, granskning i mobilstorlek, sammanslagning med `main` och publicering.
+Återstår:
+
+1. Prova på iPhone. Allt är hittills kört i en skrivbordswebbläsare i mobilstorlek med simulerade fingerrörelser. Otestat på riktig telefon: gester i Safari och hemskärmsläge, tangentbordet över bladen, safe-area, fotoväljaren, GPS-frågan, export och import av säkerhetskopia, och uppgraderingen av den installerade appen med användarens egen sparade data (omräkningen är bara provad med exempeldata).
+2. Kända begränsningar: lådans panel och kartans "Plats och mått" visar båda storlek och sol; trädart ändrar inte objektets namn; bärguiden heter "Jordgubbar (bonus)" i datan.
+3. Prototyperna i `prototyp/` ligger kvar som underlag och kan tas bort när appen är provad.

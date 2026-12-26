@@ -393,6 +393,48 @@ test('Läsa in tomtmall', () => {
   ok('Trasig mall avvisas', !Model.applyPlotTemplate(old, { plot: null }).ok && !Model.applyPlotTemplate(old, null).ok && !Model.applyPlotTemplate(old, { ...TEMPLATE, objects: [{ type: 'box' }] }).ok);
 });
 
+test('Para ihop lådor med mallen', () => {
+  const box = (id, name, extra) => rect(id, 'box', 1, 1, 1, 1, { name, ...extra });
+  const s = stateWith([box('a', 'Min låda'), box('b', ' soliga 2 '), box('c', 'Häcken 1'), box('d', 'Häcken 1'), rect('e', 'badd', 5, 5, 1, 4, { name: 'Bädden' })], { b: { active: [sown('radisa', '2026-05-01')], history: [] } });
+  const r = Model.applyPlotTemplate(s, TEMPLATE), slot = n => TEMPLATE.objects.find(o => o.name === n), at = (id, n) => nearP([Model.getObject(r.state, id).x, Model.getObject(r.state, id).y], [slot(n).x, slot(n).y]);
+  equal('Namn först, därefter i den ordning de skapades', r.summary.kept.map(k => [k.id, k.slot]), [['a', 'Häcken 2'], ['b', 'Soliga 2'], ['c', 'Häcken 1'], ['d', 'Häcken 3'], ['e', 'Häcken 4']]);
+  ok('Objekten står på platserna', at('a', 'Häcken 2') && at('b', 'Soliga 2') && at('c', 'Häcken 1') && at('d', 'Häcken 3') && at('e', 'Häcken 4'));
+  ok('Namn, typ och grödor följer med', Model.getObject(r.state, 'a').name === 'Min låda' && Model.getObject(r.state, 'e').type === 'badd' && r.state.boxes.b.active.length === 1);
+  const growing = r.state.objects.filter(o => Model.isGrowing(o.type));
+  ok('Övriga platser fylls och ingen plats används två gånger', growing.length === 11 && new Set(growing.map(o => `${o.x},${o.y}`)).size === 11 && r.summary.created.length === 6 && !r.summary.created.includes('Soliga 2'), r.summary.created);
+  const many = [...Array.from({ length: 11 }, (_, i) => box(`m${i}`, `L${i}`)), box('sist', 'Soliga 4')], m = Model.applyPlotTemplate(stateWith(many), TEMPLATE);
+  ok('En låda med rätt namn får sin plats även om den skapades sist', m.summary.kept.find(k => k.id === 'sist').slot === 'Soliga 4' && same(m.summary.extra.map(e => e.id), ['m10']), m.summary.extra);
+});
+
+test('Fri form', () => {
+  const s = stateWith([]), corners = [[2, 2], [8, 2], [8, 5], [5, 5], [5, 9], [2, 9]], r = Model.addPolygon(s, 'byggnad', corners), o = Model.getObject(r.state, r.id);
+  ok('Hörnen hamnar där de ritades', r.ok && o.shape === 'poly' && Geo.footprint(o).every((p, i) => nearP(p, corners[i], 1e-4)) && near(Geo.area(o), 30, 1e-3) && !('w' in o), o);
+  ok('Namn, höjd och ångra-text', o.name === 'Byggnad 1' && o.height === 2.5 && r.label === 'ritade Byggnad 1' && s.objects.length === 0);
+  equal('Går att spara och läsa in oförändrad', Model.normalize(clone(r.state)), r.state);
+  const tilted = Model.addPolygon({ ...s, plot: TEMPLATE.plot }, 'badd', corners), b = Model.getObject(tilted.state, tilted.id);
+  ok('Bädd på sned tomt: följer tomtens axel och går att odla i', b.rot === TEMPLATE.plot.axisDeg && Geo.footprint(b).every((p, i) => nearP(p, corners[i], 1e-4)) && same(tilted.state.boxes[b.id], { active: [], history: [] }));
+  ok('Får rätt storlek när bredden skrivs in', near(Geo.size(Model.getObject(Model.setDimension(r.state, r.id, 'w', 12).state, r.id)).w, 12, 1e-4));
+  ok('För få hörn, korsande sidor och runda typer avvisas', Model.addPolygon(s, 'altan', [[0, 0], [1, 1]]).reason === 'invalid' && Model.addPolygon(s, 'altan', [[0, 0], [5, 5], [5, 0], [0, 5]]).reason === 'crossing' && !Model.addPolygon(s, 'trad', corners).ok && !Model.addPolygon(s, 'altan', [[0, 0], [1, NaN], [2, 2]]).ok);
+});
+
+test('Ny tomt över befintliga objekt', () => {
+  const px = [[175, 19], [83, 93], [288, 453], [403, 347]], a = Model.plotFromPhotoCorners(px, { areaM2: 2000 }, 430, 482).plot, moved = Model.centrePlot(a, [12, -7]);
+  ok('Tomtens mitt hamnar på punkten', nearP(Geo.centroid(moved.outline), [12, -7], 1e-3) && near(Model.plotArea(moved), 2000, 0.1));
+  ok('Fotot följer med', px.every((p, i) => nearP(Model.imageToWorld(moved.photo, p), moved.outline[i], 1e-3)));
+  ok('Utan foto går det också', nearP(Geo.centroid(Model.centrePlot(Model.newRectPlot(10, 20), [0, 0]).outline), [0, 0], 1e-6));
+});
+
+test('Sidan mot vägen', () => {
+  const s = Model.applyPlotTemplate(Model.emptyState(), TEMPLATE).state, ends = q => [q.plot.outline[q.plot.roadSide], q.plot.outline[(q.plot.roadSide + 1) % q.plot.outline.length]];
+  const add = i => Model.addPlotCorner(s, i).state, remove = (q, i) => Model.removePlotCorner(q, i).state, onSide = (q, side) => ends(q).every(p => Geo.pointToSegment(p, ...side) < 1e-6), side = ends(s);
+  ok('Mallens väg ligger i sydost', s.plot.roadSide === 2 && ends(s).every(p => p[1] < -20));
+  ok('Följer med när hörn läggs till', [0, 1, 2, 3].every(i => onSide(add(i), side)) && add(0).plot.roadSide === 3 && add(3).plot.roadSide === 2);
+  ok('Tillbaka när hörnen tas bort', [0, 1, 2, 3].every(i => same(remove(add(i), i + 1).plot, s.plot)));
+  const first = { ...s, plot: { ...s.plot, roadSide: 0 } };
+  ok('Första hörnet bort: sidan mot vägen blir den sammanslagna', remove(first, 0).plot.roadSide === 2);
+  ok('Tomter utan väg får ingen', !('roadSide' in Model.addPlotCorner(stateWith([]), 0).state.plot));
+});
+
 test('Säkerhetskopia', () => {
   const s = Model.applyPlotTemplate(Model.migrateV2(v2()), TEMPLATE).state, back = Model.importBackup(Model.exportBackup(s));
   ok('Fram och tillbaka', back.ok && back.fromVersion === 3 && same(back.state, s));
@@ -473,6 +515,36 @@ test('Att göra', () => {
   ok('Tomt läge', same(Season.tasks(Model.emptyState(), '2026-05-01'), { skord: [], sa: [], skot: [] }));
   const unknown = stateWith([box('a', 10)], { a: { active: [sown('finnsinte', '2026-05-01'), sown('buskbona', null), sown('buskbona', '2026-05-20')] } });
   ok('Okänd gröda, saknat datum och saknade fält ger inga fel', same(Season.tasks(unknown, '2026-06-01'), { skord: [], sa: [], skot: [] }));
+});
+
+test('Lådans läge', () => {
+  const box = rect('a', 'box', 10, 10, 1.2, 1.2), at = (active, date) => Season.boxStatus(stateWith([box, circle('t', 'trad', 30, 50, 1)], { a: { active } }), 'a', date);
+  const all = [sown('radisa', '2026-05-01'), sown('mangold', '2026-05-11')];
+  equal('Ledig', at([], '2026-05-01'), { key: 'ledig', label: 'Ledig' });
+  equal('Gror, växer, redo, försenad', ['2026-05-02', '2026-05-12', '2026-05-22', '2026-06-20'].map(d => at([all[0]], d)).map(s => `${s.key}:${s.label}`), ['vaxer:Gror', 'vaxer:Växer', 'skorda:Redo att skörda', 'sen:Försenad']);
+  equal('Den mest brådskande grödan avgör', ['2026-05-22', '2026-07-10'].map(d => at(all, d).key), ['skorda', 'sen']);
+  equal('Löpande skörd och säsongens slut', ['2026-07-10', '2026-11-05'].map(d => at([all[1]], d)), [{ key: 'skorda', label: 'Skördas löpande' }, { key: 'vilar', label: 'Säsongen är över' }]);
+  equal('Planerad: den närmaste visas', at([sown('radisa', '2026-07-01'), sown('radisa', '2026-06-10')], '2026-05-22'), { key: 'vilar', label: 'Planerad 10 jun' });
+  equal('Vilande flerårig växt', at([sown('timjan', '2026-05-01')], '2027-01-10'), { key: 'vilar', label: 'Vilar' });
+  equal('Utan datum och okänd gröda', [at([sown('radisa', null)], '2026-05-22').key, at([sown('finnsinte', '2026-05-01')], '2026-05-22').label], ['vaxer', 'Datum saknas']);
+  ok('Bara för odlingar', Season.boxStatus(stateWith([circle('t', 'trad', 5, 5, 1)]), 't', '2026-05-01') === null && at([], '2026-05-01') && Season.boxStatus(Model.emptyState(), 'x', '2026-05-01') === null);
+  const s = stateWith([box, rect('b', 'box', 20, 10, 1.2, 1.2)], { a: { active: [all[1]] }, b: { active: [all[0], sown('finnsinte', '2026-05-01')] } });
+  equal('Närmaste skörd', [Season.nextHarvest(s, '2026-05-12'), Season.nextHarvest(s, '2026-05-25'), Season.nextHarvest(s, '2026-08-01')], [{ objectId: 'b', cropId: 'radisa', date: '2026-05-21' }, { objectId: 'a', cropId: 'mangold', date: '2026-06-30' }, null]);
+});
+
+test('Kalender som perioder', () => {
+  const { hallon } = FIXTURE.BERRIES, w = (from, to, kind) => ({ from, to, kind, text: kind });
+  equal('Hallon', Season.calendarPeriods(hallon.calendar).map(p => p.cls), ['vila', 'vila', 'skörda', 'skörda', 'plantera-skörda', 'vårda']);
+  equal('Etikett', Season.calendarPeriods([w('04-01', '04-30', 'plantera'), w('05-01', '05-10', 'godsla')])[0], { cls: 'plantera-vårda', label: 'Plantera + vårda' });
+  equal('Periodernas gränser', Season.calendarPeriods([w('06-30', '07-01', 'skorda')]).map(p => p.cls), ['vila', 'skörda', 'skörda', 'vila', 'vila', 'vila']);
+  equal('Fönster över årsskiftet och helt inuti vintern', [w('11-15', '03-31', 'beskara'), w('01-10', '01-20', 'skydda')].map(x => Season.calendarPeriods([x]).map(p => p.cls).join()), Array(2).fill('vila,vila,vila,vila,vila,vårda'));
+  equal('Saknad kalender', Season.calendarPeriods(undefined).map(p => p.cls), Array(6).fill('vila'));
+  equal('Aktuella fönster', ['2026-01-10', '2026-09-10', '2026-05-10'].map(d => Season.calendarNow(hallon.calendar, d).map(x => x.kind)), [['beskara'], ['skorda', 'plantera'], []]);
+  equal('Nästa period för sådd eller plantering', [['2026-05-10', 'tomat'], ['2026-06-10', 'tomat'], ['2026-08-10', 'tomat'], ['2026-12-10', 'radisa']].map(([d, id]) => Season.nextStartPeriod(FIXTURE.CROPS[id], d)), [1, 1, 1, 0]);
+  equal('Lök och knölar planteras, frö sås', [['vitlok', '2026-09-15'], ['potatis', '2026-05-05'], ['morotter', '2026-05-05'], ['tomat', '2026-06-05']].map(([id, d]) => REAL.Season.startVerb(REAL.CROPS[id], d)), ['Plantera', 'Plantera', 'Så', 'Plantera']);
+  ok('Gröda utan såperiod', Season.nextStartPeriod({ perioder: P('vila', 'vila', 'vila', 'vila', 'vila', 'vila') }, '2026-05-10') === null);
+  const care = Season.tasks(stateWith([rect('a', 'box', 10, 10, 1.2, 1.2)], { a: { active: [sown('radisa', '2026-05-01')] } }), '2026-05-08').skot;
+  equal('Skötseluppgiften säger vilket steg den gäller', care.map(t => t.stepId), ['gallra', 'rensa']);
 });
 
 // ---------- Advice ----------
@@ -559,6 +631,15 @@ test('Riktiga grödor', () => {
   const stages = crops.filter(id => REAL.CROPS[id].harvestMode === 'continuous').flatMap(id => [30, 90, 150, 250, 400].map(d => REAL.Season.stage(REAL.CROPS[id], '2026-05-01', REAL.Season.addDays(new Date(2026, 4, 1), d)).key));
   ok('Löpande skörd blir aldrig försenad', stages.length > 0 && !stages.includes('late'));
   ok('Växtföljd ger högst en per familj', crops.every(id => { const s = { ...start, boxes: { ...start.boxes, [boxes[7].id]: { active: [], history: [{ cropId: id }] } } }, r = REAL.Advice.rotation(s, boxes[7].id); return r.length <= 3 && new Set(r.map(q => q.crop.family)).size === r.length; }));
+});
+
+test('Offline och version', () => {
+  const page = read('index.html'), sw = read('sw.js'), assets = [...sw.match(/ASSETS = \[([\s\S]*?)\]/)[1].matchAll(/'\.\/([^']*)'/g)].map(m => m[1]);
+  const loaded = [...page.matchAll(/(?:src|href)="(?!https?:)([^"]+)"/g)].map(m => m[1]);
+  equal('Allt som sidan laddar finns i sw.js', loaded.filter(f => !assets.includes(f)), []);
+  equal('Alla filer i js/ och css/ finns i sw.js', ['js', 'css'].flatMap(d => fs.readdirSync(path.join(ROOT, d)).map(f => `${d}/${f}`)).filter(f => !assets.includes(f)), []);
+  equal('Alla filer i sw.js finns', assets.filter(f => f && !fs.existsSync(path.join(ROOT, f))), []);
+  ok('Samma version i sw.js och js/etiketter.js', sw.match(/CACHE_NAME = '([^']+)'/)[1] === read('js/etiketter.js').match(/APP_VERSION = '([^']+)'/)[1]);
 });
 
 test('Modulerna', () => {

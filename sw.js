@@ -1,14 +1,36 @@
-const CACHE_NAME = 'odlingsapp-v11';
+// Must match APP_VERSION in js/etiketter.js, and the list must hold every file that the app loads.
+// verktyg/test.js checks both.
+const CACHE_NAME = 'odlingsapp-v12'; // KARTA:offline
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './css/style.css',
+  './css/sheet.css',
+  './css/map.css',
   './js/crops.js',
   './js/berries.js',
   './js/trees.js',
   './js/boxes.js',
+  './js/etiketter.js',
+  './js/geo.js',
+  './js/model.js',
+  './js/sun.js',
+  './js/season.js',
+  './js/advice.js',
+  './js/sheet.js',
+  './js/map.js',
+  './js/ui-delat.js',
+  './js/ui-kort.js',
+  './js/ui-dagbok.js',
+  './js/ui-lada.js',
+  './js/ui-idag.js',
+  './js/ui-grodor.js',
+  './js/ui-installningar.js',
   './js/app.js',
+  './js/exempel.js',
+  './js/sjalvtest.js',
+  './tomter/uppland-2000.json',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/apple-touch-icon.png'
@@ -41,6 +63,11 @@ self.addEventListener('fetch', (event) => {
         }
         return response;
       })
-      .catch(() => caches.match(event.request))
+      .catch(async () => {
+        // The page is the same whatever stands after the question mark.
+        const page = event.request.mode === 'navigate';
+        const hit = await caches.match(event.request, { ignoreSearch: page });
+        return hit || (page && await caches.match('./index.html')) || Response.error();
+      })
   );
 });
