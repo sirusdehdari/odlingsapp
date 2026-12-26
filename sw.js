@@ -1,4 +1,4 @@
-const CACHE_NAME = 'odlingsapp-v10';
+const CACHE_NAME = 'odlingsapp-v11';
 const ASSETS = [
   './',
   './index.html',

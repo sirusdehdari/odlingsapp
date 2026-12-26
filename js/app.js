@@ -1583,7 +1583,7 @@ function renderGrodorSchema() {
         <tbody>${rows}</tbody>
       </table>
     </div>
-    <p style="font-size:0.78rem;color:var(--muted)">Örter som passar i båda zonerna visas i båda scheman.</p>
+    <p style="font-size:0.78rem;color:var(--muted)">Grödor som passar i båda zonerna visas i båda scheman.</p>
   `;
 }
 

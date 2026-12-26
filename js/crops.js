@@ -194,7 +194,7 @@ const CROPS = {
       { cls: 'skörda', label: 'Skörda' }, { cls: 'vila', label: 'Vila' }
     ],
     plantering: { titel: 'Så från frö', text: 'Direktså juli–tidig augusti, 1–2 cm djupt, 20–25 cm mellanrum (gallra). Juli är perfekt timing.' },
-    sorter: [{ namn: 'China Rose', beskrivning: 'rosa/röd, pålitlig' }, { namn: 'Minowase', beskrivning: 'daikon-typ, lång och produktiv' }],
+    sorter: [{ namn: 'China Rose', beskrivning: 'rosa/röd, pålitlig' }, { namn: 'Minowase', beskrivning: 'daikon-typ, lång och produktiv' }, { namn: 'Svarträttika (Rund svart vinter)', beskrivning: 'svart skal, vitt och skarpt kött, skördas redan vid 7–8 cm - behöver ett par veckor längre tid och ska därför sås i juli, lagrar bäst av de tre' }],
     skotsel: ['Vattna jämnt – ojämnt ger sprickor.', 'Ingen gödning behövs.', 'Tål lite frost.'],
     skörd: 'Redo efter 8–10 veckor, ofta oktober–november. Dra upp en för att kolla storlek - bra skördestorlek är ca 10–15 cm i diameter beroende på sort. Förvara svalt och mörkt, håller sig länge.',
     tips: 'Bra eftergröda till vitlök i samma låda.',
@@ -375,6 +375,7 @@ const CROPS = {
       { cls: 'skörda', label: 'Skörda' }, { cls: 'vila', label: 'Vila' }
     ],
     plantering: { titel: 'Så från frö', text: 'Direktså maj, 2 cm djupt, 30 cm mellan rader. Gallra till 10 cm mellanrum när de grott.' },
+    sorter: [{ namn: 'Detroit 2 (Bolivar)', beskrivning: 'klassisk rund och mörkröd sort, pålitlig och bra för lagring' }, { namn: 'Polkabeta (Chioggia)', beskrivning: 'rosa- och vitrandig inuti, mild och söt - ränderna bleknar vid kokning' }, { namn: 'Gulbeta (t.ex. Burpees Golden)', beskrivning: 'gul, mild och färgar inte av sig, gror ofta ojämnt, lägg fröna lite tätare' }],
     skotsel: ['Vattna jämnt.', 'Ingen gödning behövs.'],
     skörd: 'Redo på 8–10 veckor, vid ca 5–8 cm diameter för bäst smak (större blir träigare). Dra upp en för att kolla. Lagrar utmärkt i kyl eller jordkällare hela vintern.',
     tips: 'Bladen är också ätbara – som mangold.',
@@ -817,6 +818,265 @@ const CROPS = {
     problem: [
       { symptom: 'Knölen förblir liten trots lång växtsäsong.', orsak: 'Vanligast pga ojämn vattning eller näringsbrist under sommaren.', atgard: 'Håll jämnare vattning och gödsla regelbundet genom hela säsongen, inte bara i början.' },
       { symptom: 'Bruna, ihåliga eller ruttna partier inuti knölen vid skörd.', orsak: 'Bor-brist (ett spårämne) - relativt vanligt hos sellerirot i vissa jordar.', atgard: 'Svårt att åtgärda samma säsong. Återkommer det år efter år kan ett bor-tillskott (specialgödsel) i jorden hjälpa - annars ovanligt att behöva tänka på.' }
+    ]
+  },
+
+  // ---------- FLER ROTFRUKTER OCH ANDRA GRÖDOR FÖR UPPLAND (tillagda dec 2026) ----------
+  // Rotfrukter: kalrot, majrova, svartrot, haverrot, rotpersilja, pepparrot.
+  // Övriga: kalrabbi, salladslok, buskbona, broccoli.
+
+  kalrot: {
+    name: 'Kålrot', sub: 'Mycket bra lagring · C-vitamin · Fibrer · Kalium',
+    zone: 'sol', maintenance: 'medel',
+    growth: { germinateDays: [5, 10], harvestDays: [90, 130] },
+    family: 'kal', feederType: 'heavy',
+    perioder: [
+      { cls: 'så', label: 'Så (maj)' }, { cls: 'så', label: 'Så' },
+      { cls: 'vårda', label: 'Vårda' }, { cls: 'vårda', label: 'Vårda' },
+      { cls: 'skörda', label: 'Skörda' }, { cls: 'vila', label: 'Vila' }
+    ],
+    plantering: { titel: 'Så från frö', text: 'Direktså från mitten av maj till midsommar, 1–2 cm djupt, 40 cm mellan raderna. Gallra till 15–20 cm när plantorna fått 3–4 blad - står de tätare blir rötterna små. Gror på 5–10 dagar. Du kan också så i kruka inomhus 4–6 veckor innan och plantera ut i början av juni, vilket ger plantorna ett försprång mot jordlopporna.' },
+    sorter: [{ namn: 'Wilhelmsburger', beskrivning: 'gammal beprövad sort med gult kött, ca 90 dagar under bra förhållanden' }],
+    skotsel: ['Täck med insektsnät eller fiberduk direkt vid sådd - skyddar mot jordloppor, kålfluga och kålfjärilar samtidigt.', 'Myll ner kompost före sådd. Undvik mycket kväve senare på säsongen, det ger stor blast och sprickiga rötter.', 'Vattna jämnt, särskilt i juli–augusti när roten växer till.', 'Odla inte där det nyligen stått andra kålväxter (även rädisor, ruccola och rättika räknas dit).'],
+    skörd: 'Skörda från september, när roten är 10–15 cm i diameter och känns tung och hård. Den syns ovan jord, så storleken går att bedöma utan att dra upp den. Smaken blir sötare av ett par lätta frostnätter, men ta upp allt innan det blir ihållande minusgrader, vanligen i slutet av oktober. Vrid av blasten och lagra otvättad i fuktig sand eller plastpåse vid 0–4 grader - håller till framåt vårvintern.',
+    tips: 'Är kålflugan ett återkommande problem kan du vänta med sådden till andra halvan av juni. Rötterna blir då något mindre men får oftast mindre skador.',
+    companionGood: [], companionBad: [],
+    vattning: 'Vattna ca 2 gånger i veckan i torrt väder, 10–15 liter per kvadratmeter åt gången, så att fukten når minst 15 cm ner. Känn efter med fingret: är det torrt 3–4 cm ner är det dags. Torka gör roten träig och besk, och kraftigt regn eller riklig vattning efter en torrperiod får den att spricka.',
+    problem: [
+      { symptom: 'Plantorna slokar mitt på dagen, och roten har bruna gångar med vita larver.', orsak: 'Kålfluga - lägger ägg i jorden intill plantan från slutet av maj och larverna gnager på rötterna. En ny generation kommer senare på sommaren.', atgard: 'Insektsnät från sådd, nedgrävt eller tyngt längs kanterna så att flugan inte kommer in under. Lägg aldrig nätet där det växte kålväxter året innan - pupporna övervintrar i jorden och flugorna kläcks då innanför nätet. Ytliga gångar går att skära bort, resten av roten är ätlig.' },
+      { symptom: 'Många små runda hål i bladen på nyuppkomna plantor.', orsak: 'Jordloppor - värst i maj–juni i torrt och soligt väder. Små plantor kan dö helt.', atgard: 'Täck med fiberduk direkt efter sådd och håll jorden fuktig, jordloppor trivs bäst när det är torrt. När plantorna har 5–6 blad klarar de sig oftast.' },
+      { symptom: 'Plantan växer dåligt och har knöliga, uppsvällda rötter.', orsak: 'Klumprotsjuka - en jordburen sjukdom som drabbar alla kålväxter och kan finnas kvar i jorden i många år.', atgard: 'Kasta angripna plantor i soporna, inte i komposten. Vänta minst 6 år innan du odlar kålväxter på samma plats. Kalkning till pH omkring 7 eller strax över minskar angreppen men tar inte bort smittan.' },
+      { symptom: 'Köttet är brunt eller glasigt inuti fast roten ser frisk ut utanpå.', orsak: 'Oftast borbrist - kålrot är känsligare än de flesta grönsaker, särskilt i sandig eller nykalkad jord under torra somrar.', atgard: 'Går inte att åtgärda samma säsong. Håll jämn fukt och tillför kompost. Återkommer det kan en liten giva gödsel med bor hjälpa - följ doseringen noga, för mycket bor skadar växterna.' },
+      { symptom: 'Blasten är avbetad.', orsak: 'Rådjur eller harar - kålväxter hör till deras favoriter.', atgard: 'Ett nät eller en enkel bur runt lådan räcker även om den är låg, eftersom rådjur ogillar en trång inhägnad utan tydlig flyktväg. Låt den sitta kvar hela säsongen. Ett stängsel runt hela tomten hade behövt vara minst 1,8–2 m högt.' }
+    ]
+  },
+
+  majrova: {
+    name: 'Majrova', sub: 'Snabbväxande · C-vitamin · Fibrer · Låg kalori',
+    zone: 'valfri', maintenance: 'latt',
+    growth: { germinateDays: [4, 10], harvestDays: [45, 65] },
+    family: 'kal', feederType: 'light',
+    perioder: [
+      { cls: 'så', label: 'Så' }, { cls: 'så-skörda', label: 'Så + skörda' },
+      { cls: 'så-skörda', label: 'Så + skörda' }, { cls: 'skörda', label: 'Skörda' },
+      { cls: 'skörda', label: 'Skörda' }, { cls: 'vila', label: 'Vila' }
+    ],
+    plantering: { titel: 'Så från frö', text: 'Direktså från slutet av april till början av augusti, 1 cm djupt, 25–30 cm mellan raderna. Gallra till 8–10 cm. Så korta rader med 2–3 veckors mellanrum istället för allt på en gång. Vår- och sensommarsådd ger bäst rötter - mitt i sommaren blir de lätt starka och svampiga av värmen. Sådd i juli ger rötter att lagra.' },
+    sorter: [{ namn: 'Snöboll', beskrivning: 'vit, rund och slät, ca 50 dagar' }, { namn: 'Guldboll', beskrivning: 'gul, tål kyla och lagrar något bättre, ca 55 dagar' }, { namn: 'Purple Top White Globe', beskrivning: 'vit med violett topp, gammal sort' }],
+    skotsel: ['Täck med fiberduk eller insektsnät direkt vid sådd.', 'Vattna jämnt så att tillväxten inte stannar av.', 'Behöver ingen extra gödning om jorden fått kompost på våren.', 'Klarar halvskugga, vilket är en fördel vid sommarsådd.'],
+    skörd: 'Skörda när roten är 5–7 cm i diameter, som mest stor som en tennisboll, vanligen 7–9 veckor efter sådd. Överdelen sticker upp ur jorden så storleken syns. Låt dem inte bli större - då blir köttet svampigt eller träigt. Späda blad kan ätas som spenat.',
+    tips: 'Lagrar betydligt sämre än kålrot: några veckor i kylskåp, upp till ett par månader i jordkällare.',
+    companionGood: [], companionBad: [],
+    vattning: 'Håll jorden jämnt fuktig, ca 2–3 gånger i veckan i torrt väder och ungefär 10 liter per kvadratmeter åt gången. Roten växer snabbt och ligger grunt, så torka märks redan efter några dagar: köttet blir starkt, träigt och svampigt. Mycket vatten efter en torrperiod ger sprickor.',
+    problem: [
+      { symptom: 'Bladen är fulla av små runda hål.', orsak: 'Jordloppor - vanliga på alla korsblommiga växter, mest vid torrt väder på försommaren.', atgard: 'Fiberduk direkt efter sådd och fuktig jord. Större plantor växer ifrån skadan, men nygrodda plantor kan dö.' },
+      { symptom: 'Bruna gångar i roten, ibland med små vita larver.', orsak: 'Kålfluga - majrova angrips lätt, särskilt av vår- och försommarsådd.', atgard: 'Täck med insektsnät från sådd till skörd, tätt mot marken, och byt plats varje år eftersom pupporna övervintrar i jorden. Skär bort skadade delar, resten går att äta.' },
+      { symptom: 'Roten är svampig, träig eller mycket stark i smaken.', orsak: 'Har stått för länge, eller har vuxit under torka och värme.', atgard: 'Skörda vid 5–7 cm och så hellre om. Undvik att lägga stora sådder i juni.' },
+      { symptom: 'Svag tillväxt och knöliga, uppsvällda rötter.', orsak: 'Klumprotsjuka - jordburen och gemensam för alla kålväxter.', atgard: 'Kasta plantorna i soporna, inte i komposten, och odla inga kålväxter på platsen på minst 6 år. Kalkning minskar angreppen men tar inte bort smittan.' }
+    ]
+  },
+
+  svartrot: {
+    name: 'Svartrot', sub: 'Fibrer (inulin) · Kalium · Järn · Övervintrar i jorden',
+    zone: 'sol', maintenance: 'latt',
+    growth: { germinateDays: [10, 21], harvestDays: [150, 210] },
+    family: 'korgblommig', feederType: 'light',
+    perioder: [
+      { cls: 'så', label: 'Så (tidigt)' }, { cls: 'vårda', label: 'Vårda' },
+      { cls: 'vårda', label: 'Vårda' }, { cls: 'vårda', label: 'Vårda' },
+      { cls: 'skörda', label: 'Skörda (okt)' }, { cls: 'skörda', label: 'Skörda (tål frost)' }
+    ],
+    plantering: { titel: 'Så från frö', text: 'Direktså så snart jorden går att bruka, vanligen andra halvan av april och senast i mitten av maj - svartrot behöver hela säsongen. Så 2–3 cm djupt, 30 cm mellan raderna, och gallra till 8–10 cm. Jorden behöver vara lucker och stenfri minst 30 cm ner, så en grund låda på hård mark passar inte. Tål inte omplantering. Använd färska frön, grobarheten sjunker redan efter ett par år.' },
+    sorter: [{ namn: 'Rysk Kämpe', beskrivning: 'standardsort, långa rötter som sällan grenar sig' }, { namn: 'Hoffmanns Schwarze Pfahl', beskrivning: 'äldre sort med kraftiga, fasta rötter' }],
+    skotsel: ['Markera raderna vid sådd - plantorna kommer långsamt och liknar grässtrån.', 'Rensa ogräs noga de första 6–8 veckorna, sedan sköter den sig i stort sett själv.', 'Gödsla med kompost, aldrig färsk stallgödsel som får roten att grena sig.', 'Klipp bort blomstjälkar om de dyker upp.'],
+    skörd: 'Skörda från oktober, när roten är 1,5–2,5 cm tjock upptill (skrapa undan lite jord och känn). Gräv ett djupt spår längs raden med grep eller spade och lossa roten från sidan - drar du i blasten går den av. Rötterna kan stå kvar över vintern och tas upp när marken är tjälfri, eller på våren innan plantan sätter fart igen. Täck med 10–20 cm löv eller halm för att fördröja tjälen. Brutna rötter torkar snabbt och bör ätas först.',
+    tips: 'Vid skalning kommer en vit, klibbig saft som färgar händerna. Använd handskar och skala under rinnande vatten, eller koka roten först och dra av skalet efteråt. Lägg skalade bitar i vatten med lite citron eller ättika så mörknar de inte.',
+    companionGood: ['morotter', 'spenat'], companionBad: [],
+    vattning: 'Håll såbädden jämnt fuktig i 2–3 veckor tills plantorna är uppe, vid torrt väder med lite vatten varje eller varannan dag. Därefter når roten djupt och behöver bara vatten vid torka: ca en gång i veckan, 15–20 liter per kvadratmeter, så att det tränger ner ordentligt. Växlingar mellan torrt och blött ger spruckna rötter.',
+    problem: [
+      { symptom: 'Roten är grenad i flera tunna "ben".', orsak: 'Sten, packad jord eller färsk gödsel. Omplanterade plantor grenar sig nästan alltid.', atgard: 'Luckra och rensa bort sten minst 30 cm ner före sådd, helst i upphöjd bädd. Grenade rötter är ätliga men besvärliga att skala.' },
+      { symptom: 'Rötterna är bara blyertstjocka på hösten.', orsak: 'För sen sådd, för tät sådd eller en kort säsong. I Uppland är marginalen liten även vid rätt såtid.', atgard: 'Så i april och gallra ordentligt. Svartrot är flerårig, så tunna rötter kan stå kvar ett år till - klipp då bort blomstjälkarna, eftersom roten kan bli hårdare om den får blomma.' },
+      { symptom: 'Luckor i raden, få plantor kommer upp.', orsak: 'Gamla frön eller en såbädd som torkat ut eller bildat skorpa.', atgard: 'Köp nya frön varje år, så lite tätare och håll fuktigt. Vänta minst 3 veckor innan du sår om.' },
+      { symptom: 'Roten är avgnagd eller försvunnen under jord.', orsak: 'Sork - ett särskilt problem för rötter som står kvar över vintern.', atgard: 'Finmaskigt metallnät (maska ca 10–13 mm) i lådans botten och upp längs sidorna är det säkra skyddet. Har du mycket sork: skörda allt i oktober och lagra i fuktig sand vid 0–4 grader.' },
+      { symptom: 'Bladen är avbetade.', orsak: 'Rådjur eller harar.', atgard: 'Nät eller en enkel bur runt lådan. Den behöver inte vara hög, eftersom rådjur undviker en trång inhägnad utan tydlig flyktväg.' }
+    ]
+  },
+
+  haverrot: {
+    name: 'Haverrot', sub: 'Fibrer (inulin) · Kalium · Mild smak',
+    zone: 'sol', maintenance: 'latt',
+    growth: { germinateDays: [10, 21], harvestDays: [140, 200] },
+    family: 'korgblommig', feederType: 'light',
+    perioder: [
+      { cls: 'så', label: 'Så (tidigt)' }, { cls: 'vårda', label: 'Vårda' },
+      { cls: 'vårda', label: 'Vårda' }, { cls: 'vårda', label: 'Vårda' },
+      { cls: 'skörda', label: 'Skörda (okt)' }, { cls: 'skörda', label: 'Skörda (tål frost)' }
+    ],
+    plantering: { titel: 'Så från frö', text: 'En av de första grödorna att så: så snart tjälen gått ur och jorden torkat upp, vanligen i april och senast i mitten av maj. Direktså 2 cm djupt, 30 cm mellan raderna, och gallra till 10 cm. Jorden ska vara lucker och stenfri minst 25–30 cm ner. Tål inte omplantering. Använd färska frön, de tappar grobarheten snabbt.' },
+    sorter: [{ namn: 'Gammal Gotländsk', beskrivning: 'svensk äldre sort, relativt snabb och med få grenade rötter' }],
+    skotsel: ['Markera raderna - de smala bladen är lätta att ta för gräs och rensa bort av misstag.', 'Håll fritt från ogräs de första 6–8 veckorna.', 'Gödsla med kompost, inte färsk stallgödsel.', 'Tvåårig - blommar år två, och då blir roten hård.'],
+    skörd: 'Skörda från oktober, när roten är 2–3 cm tjock upptill. Lossa jorden djupt med grep innan du lyfter, roten är skör. Den kan stå kvar i jorden över vintern under 10–20 cm löv eller halm, men ta upp allt på våren innan blomstjälken skjuter. Upptagna rötter lagras i lätt fuktig sand vid 0–4 grader och skrumpnar snabbt om de ligger torrt.',
+    tips: 'Liknar svartrot men har ljust skal, mildare smak och är något snabbare. Smaken jämförs ibland med ostron, men är i praktiken mild och lite söt. Späda blad på våren kan ätas i sallad.',
+    companionGood: [], companionBad: [],
+    vattning: 'Håll såbädden fuktig de första 2–3 veckorna, vid torrt väder med lite vatten varje eller varannan dag. Därefter räcker ca en gång i veckan vid torka, 15–20 liter per kvadratmeter. Långvarig torka ger tunna och trådiga rötter, och riklig vattning direkt efter torka får dem att spricka.',
+    problem: [
+      { symptom: 'Roten är grenad eller krokig.', orsak: 'Sten, packad jord eller färsk gödsel.', atgard: 'Djupluckra och rensa bort sten före sådd. Smaken påverkas inte, bara skalningen.' },
+      { symptom: 'Få plantor kommer upp.', orsak: 'Gamla frön, eller en såbädd som torkat ut under den långsamma groningen.', atgard: 'Använd frön som är högst ett år gamla och håll jämnt fuktigt. Vänta 3 veckor innan du sår om, men så inte senare än i mitten av maj.' },
+      { symptom: 'Roten är hård och träig.', orsak: 'Plantan har börjat bilda blomstjälk, vanligtvis under andra året.', atgard: 'Skörda på hösten eller tidigt på våren. Låt gärna en planta stå kvar - de violetta blommorna är vackra och ger egna frön, men sprider sig om fröna får flyga.' },
+      { symptom: 'Vita, upphöjda pustlar på bladen.', orsak: 'Vitrost - en svampliknande sjukdom som kan drabba både haverrot och svartrot, mest i fuktigt väder och täta bestånd.', atgard: 'Ta bort angripna blad och gallra glesare. Roten påverkas sällan nämnvärt. Byt plats nästa år.' },
+      { symptom: 'Blad avbetade eller rötter avgnagda.', orsak: 'Rådjur och harar tar bladen, sork tar rötterna.', atgard: 'Nät eller en enkel, gärna låg bur runt lådan mot rådjur och harar. Mot sork krävs finmaskigt metallnät i lådans botten, eller att allt skördas i oktober.' }
+    ]
+  },
+
+  rotpersilja: {
+    name: 'Rotpersilja', sub: 'C-vitamin · K-vitamin · Fibrer · Kalium',
+    zone: 'sol', maintenance: 'latt',
+    growth: { germinateDays: [14, 28], harvestDays: [120, 170] },
+    family: 'flockblommig', feederType: 'light',
+    perioder: [
+      { cls: 'så', label: 'Så (tidigt)' }, { cls: 'vårda', label: 'Vårda' },
+      { cls: 'vårda', label: 'Vårda' }, { cls: 'vårda', label: 'Vårda' },
+      { cls: 'skörda', label: 'Skörda' }, { cls: 'skörda', label: 'Skörda (tål frost)' }
+    ],
+    plantering: { titel: 'Så från frö', text: 'Direktså i april eller senast i mitten av maj, 1 cm djupt, 30 cm mellan raderna. Gallra till 5–8 cm. Gror långsamt, 2–4 veckor. Blötlägg gärna fröna 12–24 timmar före sådd. Jorden ska vara lucker och stenfri ca 25 cm ner. Bör inte omplanteras, då grenar sig roten.' },
+    sorter: [{ namn: 'Berliner Halblang', beskrivning: 'odlingssäker, jämna och släta vita rötter' }, { namn: 'Bero', beskrivning: 'god avkastning och lagrar bra' }],
+    skotsel: ['Täck med fiberduk eller finmaskigt insektsnät direkt efter sådd, mot morotsfluga.', 'Så några rädisor i samma rad - de kommer upp först och visar var raden går.', 'Rensa ogräs tidigt, plantorna är små länge.', 'Gödsla med kompost före sådd. Mycket kväve ger blast istället för rot.'],
+    skörd: 'Skörda i slutet av september–oktober, när roten är 3–5 cm tjock upptill och ca 15 cm lång. Lossa med grep och lyft. Den tål frost och kan stå kvar under täckning av löv eller halm så länge marken är tjälfri. Lagras i fuktig sand vid 0–4 grader. Plocka bara enstaka blad under sommaren, annars tar du kraft från roten.',
+    tips: 'Hela växten används: roten i soppor och rostade rotfrukter, bladen som vanlig persilja. Roten liknar en liten palsternacka - rotpersiljans bladfäste buktar uppåt, palsternackans sitter i en grop.',
+    companionGood: ['lok', 'purjolok'], companionBad: [],
+    vattning: 'Håll jorden jämnt fuktig hela groningstiden, 2–4 veckor - torkar ytan ut dör groddarna. Vattna sedan ca 1–2 gånger i veckan i torrt väder, 10–15 liter per kvadratmeter. Ojämn vattning ger spruckna rötter, och långvarig torka ger små, sega rötter.',
+    problem: [
+      { symptom: 'Inget syns i raden efter två veckor.', orsak: 'Normalt - groningen tar 2–4 veckor och ännu längre i kall jord.', atgard: 'Vänta minst 4 veckor innan du sår om och håll fuktigt under tiden. Använd färska frön.' },
+      { symptom: 'Rostbruna gångar i roten, och ibland rödaktig eller gulnande blast.', orsak: 'Morotsfluga - angriper även rotpersilja, palsternacka och selleri.', atgard: 'Fiberduk eller finmaskigt insektsnät från sådd, väl tätat mot marken, är det pålitliga skyddet. Första generationen flyger i maj–juni och nästa från slutet av juli, så täck helst hela säsongen. Odla inte där det stått flockblommiga växter året innan. Lök intill är ett traditionellt råd med osäker effekt.' },
+      { symptom: 'Roten är grenad.', orsak: 'Sten, packad jord, färsk gödsel eller omplantering.', atgard: 'Djupluckra och rensa bort sten före sådd. Grenade rötter smakar som vanligt.' },
+      { symptom: 'Blasten är avbetad.', orsak: 'Rådjur eller harar.', atgard: 'Nät eller en enkel bur runt lådan, den kan vara låg. Rådjur undviker en trång inhägnad utan tydlig flyktväg. Fiberduken eller insektsnätet hjälper delvis också, så länge det sitter på.' }
+    ]
+  },
+
+  pepparrot: {
+    name: 'Pepparrot', sub: 'Perenn · C-vitamin · Senapsoljor · Sprider sig',
+    zone: 'valfri', maintenance: 'latt',
+    growth: { harvestDays: [160, 540] },
+    family: 'kal', feederType: 'heavy',
+    perioder: [
+      { cls: 'plantera', label: 'Plantera rotbit' }, { cls: 'vårda', label: 'Vårda' },
+      { cls: 'vårda', label: 'Vårda' }, { cls: 'vårda', label: 'Vårda' },
+      { cls: 'skörda', label: 'Skörda' }, { cls: 'skörda', label: 'Skörda (tål frost)' }
+    ],
+    plantering: { titel: 'Plantera en rotbit', text: 'Perenn och mycket spridningsbenägen: varje kvarlämnad rotbit ger en ny planta och den är svår att bli av med. Plantera den därför för sig, aldrig i en låda med andra grödor. Bäst är en egen låda med tät botten (och dräneringshål) eller en hink på 40–50 liter. Sätt en fingertjock, 10–20 cm lång rotbit snett i jorden i april–maj, med den tjocka änden uppåt ca 5 cm under ytan. En planta räcker för ett hushåll, annars 30–40 cm mellanrum. Rotbitar kan också sättas i september.' },
+    skotsel: ['Ge kompost eller väl förmultnad gödsel varje vår - den vill ha näringsrik, djup jord.', 'Vill du ha en tjock, rak rot: gräv försiktigt fram roten på sommaren, gnid bort de små sidorötterna på övre delen och täck igen.', 'Gräv upp utlöpare utanför platsen så fort de syns.', 'Helt vinterhärdig i marken i Uppland. Står den i en fristående hink fryser roten hårdare - gräv ner hinken eller ställ den skyddat.'],
+    skörd: 'Skörda från oktober, när bladen vissnat, eller tidigt på våren innan nya blad kommer. Roten bör vara minst 2–3 cm tjock. Du kan ta en bit redan första hösten, men den är oftast klen - andra hösten ger betydligt bättre skörd. Gräv upp huvudroten och spara en rotbit till nästa år. Lagras i fuktig sand eller väl inslagen i kylskåp i flera månader.',
+    tips: 'Riv den precis före servering, gärna utomhus eller vid öppet fönster - ångorna retar ögon och näsa. Styrkan avtar inom någon halvtimme och försvinner vid kokning, så rör ner den sist.',
+    companionGood: [], companionBad: [],
+    vattning: 'Vattna ca en gång i veckan första sommaren vid torrt väder, 10–15 liter per planta. En etablerad planta i marken klarar sig på regn utom vid flera veckors torka. I hink torkar jorden snabbare: känn efter ett par gånger i veckan på sommaren och vattna när det är torrt 3–4 cm ner. Torka ger tunna, trådiga och beska rötter, medan stående väta får dem att ruttna.',
+    problem: [
+      { symptom: 'Nya plantor dyker upp utanför platsen, eller där du tidigare grävt upp pepparrot.', orsak: 'Rotbitar som lämnats kvar - även små bitar skjuter nya skott.', atgard: 'Gräv upp så djupt du kan och upprepa så fort nya blad syns, räkna med flera år. Fräs aldrig jorden, det delar rötterna och sprider dem. Lägg inte rötterna i komposten.' },
+      { symptom: 'Roten är tunn och har många förgreningar.', orsak: 'Stenig eller hård jord, för lite näring, eller en planta som stått orörd i många år.', atgard: 'Plantera om en rak rotbit i djup, lucker jord vartannat till vart tredje år och ta bort sidorötterna på sommaren.' },
+      { symptom: 'Små runda hål eller större gnag i bladen.', orsak: 'Jordloppor respektive kålfjärilslarver - pepparrot är en kålväxt och får samma skadedjur.', atgard: 'Behöver sällan åtgärdas på en etablerad planta, eftersom det är roten du skördar. Plocka bort larver för hand om bladen är på väg att försvinna helt.' },
+      { symptom: 'Vita, upphöjda pustlar på bladens undersida och gulfläckiga blad.', orsak: 'Vitrost - en svampliknande sjukdom på korsblommiga växter, vanligast fuktiga somrar.', atgard: 'Ta bort och kasta angripna blad och hela blasten på hösten. Välj rotbitar från en frisk planta vid omplantering. Skördens storlek påverkas sällan mycket.' }
+    ]
+  },
+
+  kalrabbi: {
+    name: 'Kålrabbi', sub: 'C-vitamin · Fibrer · Kalium · Låg kalori',
+    zone: 'sol', maintenance: 'latt',
+    growth: { germinateDays: [5, 10], harvestDays: [55, 85] },
+    family: 'kal', feederType: 'light',
+    perioder: [
+      { cls: 'så', label: 'Så inne / ute i maj' }, { cls: 'så', label: 'Så' },
+      { cls: 'så-skörda', label: 'Så + skörda' }, { cls: 'skörda', label: 'Skörda' },
+      { cls: 'skörda', label: 'Skörda' }, { cls: 'vila', label: 'Vila' }
+    ],
+    plantering: { titel: 'Så från frö eller plantera', text: 'Så inomhus i april och plantera ut efter 4–6 veckor, eller direktså från mitten av maj till början av juli. Så 1 cm djupt, 30 cm mellan raderna, och gallra till 15–20 cm. Så gärna en kort rad var tredje vecka. Vänta med utplantering tills det är stadigt över ca 10 grader på dagen, eftersom kyla på små plantor kan få dem att gå i blom.' },
+    sorter: [{ namn: 'Azur Star', beskrivning: 'blåviolett skal, tidig' }, { namn: 'Superschmelz', beskrivning: 'blir mycket stor utan att bli träig, behöver längre tid och 30–40 cm avstånd' }],
+    skotsel: ['Sätt upp insektsnät direkt vid sådd eller plantering.', 'Myll ner kompost före sådd, och ge lite extra näring efter ca 4 veckor om bladen är ljusa.', 'Håll jämn fukt - avbrott i tillväxten ger träiga knölar.', 'Kupa inte jord över knölen, den ska växa ovan jord.'],
+    skörd: 'Skörda när knölen är 5–8 cm i diameter, som en liten tennisboll, vanligen 8–12 veckor efter sådd. Knölen sitter helt ovan jord så storleken syns. Skär av stjälken strax under den. Vänta inte - större knölar får träiga trådar under skalet, med undantag för jättesorter som Superschmelz. Späda blad kan ätas som grönkål.',
+    tips: 'Ät den rå i stavar eller riven. Tar du bort bladen håller knölen 2–3 veckor i kylskåp. Sådd i slutet av juni eller början av juli ger knölar för höstlagring.',
+    companionGood: ['dill'], companionBad: ['jordgubbar', 'tomat'],
+    vattning: 'Vattna 2–3 gånger i veckan i torrt väder, ca 10 liter per kvadratmeter åt gången. Rötterna ligger grunt, så jorden ska kännas fuktig ett par centimeter ner hela tiden. Torka ger träiga knölar, och mycket vatten efter torka får dem att spricka.',
+    problem: [
+      { symptom: 'Knölen är träig eller trådig.', orsak: 'Skördad för sent, eller avbruten tillväxt på grund av torka eller näringsbrist.', atgard: 'Skörda vid 5–8 cm och vattna jämnt. Skala tjockt i nederkanten, där trådarna sitter.' },
+      { symptom: 'Knölen har spruckit.', orsak: 'Ojämn vattning - torka följt av kraftigt regn eller riklig vattning.', atgard: 'Vattna oftare och mindre åt gången. Spruckna knölar är ätliga men ska användas direkt.' },
+      { symptom: 'Hål i bladen, stora eller som små prickar.', orsak: 'Stora hål är oftast kålfjärilslarver, små runda hål är jordloppor.', atgard: 'Insektsnät från sådd eller plantering stoppar båda, och skyddar även mot kålfluga. Finns larver redan: plocka bort dem för hand (titta på undersidan av bladen) eller använd BT-medel (Bacillus thuringiensis, t.ex. Turex). BT biter bara på fjärilslarver, inte på jordloppor.' },
+      { symptom: 'Plantan går i blom utan att bilda knöl.', orsak: 'Oftast en längre period med kyla (under ca 10 grader) när plantan var liten, ibland värme och torka.', atgard: 'Plantera inte ut för tidigt på våren och täck med fiberduk vid kallt väder. Plantan går inte att rädda, så om.' },
+      { symptom: 'Plantorna är avbitna.', orsak: 'Rådjur eller harar, som gärna äter kålväxter hela säsongen.', atgard: 'Nät eller en enkel bur runt lådan från plantering till skörd. Den behöver inte vara hög - rådjur undviker en trång inhägnad utan tydlig flyktväg.' }
+    ]
+  },
+
+  salladslok: {
+    name: 'Salladslök', sub: 'K-vitamin · C-vitamin · Folat · Låg kalori',
+    zone: 'valfri', maintenance: 'latt',
+    growth: { germinateDays: [10, 20], harvestDays: [60, 90] },
+    family: 'lok', feederType: 'light',
+    perioder: [
+      { cls: 'så', label: 'Så' }, { cls: 'så-skörda', label: 'Så + skörda' },
+      { cls: 'så-skörda', label: 'Så + skörda' }, { cls: 'skörda', label: 'Skörda' },
+      { cls: 'skörda', label: 'Skörda' }, { cls: 'vila', label: 'Vila' }
+    ],
+    plantering: { titel: 'Så från frö', text: 'Direktså från mitten av april till mitten av juli, 1 cm djupt, 20–25 cm mellan raderna och ca 2 cm mellan plantorna. Så en kort rad var tredje vecka för löpande skörd. För tidigare skörd: så inomhus i mars–april, ca 10 frön per kruka, och plantera ut hela knippet i maj med 15–20 cm mellanrum. Gror på 10–20 dagar.' },
+    sorter: [{ namn: 'White Lisbon', beskrivning: 'mild, snabb och vanlig' }, { namn: 'Ishikura Long', beskrivning: 'långa vita skaft' }, { namn: 'Cosmo', beskrivning: 'vinterhärdig och perenn, kan skördas tidigt på våren' }],
+    skotsel: ['Rensa ogräs ofta - de smala plantorna skuggar inte marken och konkurreras lätt ut.', 'Kupa upp lite jord längs raden för längre vita skaft (frivilligt).', 'Behöver ingen extra gödning om jorden fått kompost.', 'Undvik att odla där det stått annan lök de senaste 3–4 åren.'],
+    skörd: 'Dra upp hela plantor när skaftet är ca 1 cm tjockt, ungefär som en blyertspenna eller lite mer, vanligen 9–13 veckor efter sådd. Ta varannan planta först så får resten plats att växa. Du kan också klippa bladen 3–5 cm ovanför jorden, då växer nya ut. Håller ungefär en vecka i kylskåp.',
+    tips: 'Den passar bra mellan rader av morötter, som tar längre tid på sig. Perenna sorter bildar tuvor som kan delas på våren och stå på samma plats i några år.',
+    companionGood: ['morotter', 'sallat', 'rodbetor'], companionBad: ['bondbona', 'sockerartor', 'artor', 'buskbona'],
+    vattning: 'Vattna ca 2 gånger i veckan i torrt väder, runt 10 liter per kvadratmeter åt gången. Rötterna är grunda, så jorden ska vara fuktig ett par centimeter ner, särskilt under groningen. Torka ger tunna, starka och sega skaft. För blöt jord är minst lika dåligt och ger röta.',
+    problem: [
+      { symptom: 'Plantor gulnar, slokar och lossnar lätt när du drar i dem, med vita larver vid basen.', orsak: 'Lökfluga - larverna äter i den nedre delen av plantan, oftast i juni.', atgard: 'Ta bort och kasta angripna plantor med larverna, inte i komposten. Täck nya sådder med fiberduk eller insektsnät, byt plats varje år och använd inte färsk stallgödsel, som lockar flugan.' },
+      { symptom: 'Glesa rader, plantorna försvinner bland ogräset.', orsak: 'Långsam groning och svag konkurrensförmåga.', atgard: 'Rensa innan du sår och varje vecka den första månaden. Förodlade knippen i kruka gör rensningen mycket lättare.' },
+      { symptom: 'Bleka, avlånga fläckar med gråviolett ludd på bladen.', orsak: 'Lökbladmögel - vanligast i fuktigt väder och täta bestånd.', atgard: 'Skörda det som går att använda och kasta angripna blad. Så glesare, vattna på jorden istället för på bladen och byt plats nästa år.' },
+      { symptom: 'Vita strimmor eller smala gångar i bladen.', orsak: 'Oftast trips eller larver av lökmal (purjolöksmal).', atgard: 'Klipp bort angripna blad, plantan sätter nya. Vattna vid torka, eftersom trips gynnas av varmt och torrt väder. Återkommer larverna varje år hjälper finmaskigt insektsnät.' }
+    ]
+  },
+
+  buskbona: {
+    name: 'Buskböna (brytböna)', sub: 'Fibrer · Folat · Protein · K-vitamin',
+    zone: 'sol', maintenance: 'latt',
+    growth: { germinateDays: [7, 14], harvestDays: [55, 75] },
+    family: 'baljvaxt', feederType: 'builder',
+    perioder: [
+      { cls: 'så', label: 'Så (sent i maj)' }, { cls: 'så', label: 'Så' },
+      { cls: 'vårda-skörda', label: 'Vårda + skörda' }, { cls: 'skörda', label: 'Skörda' },
+      { cls: 'skörda', label: 'Skörda till frost' }, { cls: 'vila', label: 'Vila' }
+    ],
+    plantering: { titel: 'Så från frö', text: 'Direktså när jorden håller minst 12 grader och frostrisken är över, i Uppland vanligen från sista veckan i maj till midsommar. Så 3–4 cm djupt, 10 cm mellan fröna och 35–40 cm mellan raderna. Gror på 7–14 dagar. Behöver inget klätterstöd, till skillnad från störböna. Vill du ligga före: så i kruka inomhus i början av maj och plantera försiktigt ut i juni.' },
+    sorter: [{ namn: 'Provider', beskrivning: 'tidig och tålig, bra val för kortare säsong' }, { namn: 'Maxi', beskrivning: 'baljorna sitter ovanför bladen och är lätta att plocka' }, { namn: 'Slenderette', beskrivning: 'smala baljor' }],
+    skotsel: ['Tål ingen frost - ha fiberduk till hands för kalla nätter i juni och september.', 'Lite kompost före sådd räcker. Den fixerar kväve, men mindre än ärtor och bondböna.', 'Kupa lite jord runt stjälkarna så står plantorna stadigare i blåst.', 'Plocka ofta, minst två gånger i veckan. Får baljorna mogna slutar plantan blomma.'],
+    skörd: 'Börja plocka 8–10 veckor efter sådd, när baljorna är 10–15 cm långa, spröda och går av med ett knäpp. Fröna inuti ska knappt synas utanpå. Håll emot plantan med andra handen så att den inte följer med upp. Överskott förvälls och fryses.',
+    tips: 'Ät inte bönorna råa. Färska bönor innehåller lektiner som kan ge kraftigt illamående, kräkningar och diarré. Koka dem alltid i vatten tills de är mjuka - en kort uppvärmning i mikrovågsugn eller stekpanna är inte säkert tillräcklig.',
+    companionGood: ['gurka'], companionBad: ['lok', 'vitlok', 'purjolok', 'salladslok'],
+    vattning: 'Vattna sparsamt tills plantorna är uppe - fröna ruttnar i blöt jord. Därefter ca 1–2 gånger i veckan i torrt väder, 10–15 liter per kvadratmeter. Viktigast är jämn fukt under blomning och baljsättning i juli–augusti: torka då gör att blommor faller av och att baljorna blir få, krokiga och trådiga. Vattna på jorden, inte på bladen.',
+    problem: [
+      { symptom: 'Fröna kommer inte upp, eller är mjuka när du gräver efter dem.', orsak: 'För kall eller blöt jord - fröna ruttnar under ca 12 grader. Det vanligaste felet är att så för tidigt.', atgard: 'Vänta till slutet av maj eller början av juni och så om, det hinner fortfarande bli skörd. Fiberduk över bädden en vecka före sådd värmer jorden.' },
+      { symptom: 'Nyuppkomna plantor är avätna ned till stjälken, ofta med slemspår.', orsak: 'Sniglar - små bönplantor är mycket utsatta.', atgard: 'Plocka för hand på kvällen och använd järnfosfat-baserade snigelmedel (t.ex. Ferramol eller Sluggo), godkända för ekologisk odling. Vid återkommande kraftiga angrepp kan nematoder vattnas ut i jorden. Förodlade plantor klarar sig bättre.' },
+      { symptom: 'Skott och blad är avbitna högre upp på plantan.', orsak: 'Rådjur - äter gärna bönplantor hela sommaren.', atgard: 'Nät eller en enkel bur runt lådan från uppkomst till skörd. En låg bur räcker, eftersom rådjur ogillar en trång inhägnad utan tydlig flyktväg.' },
+      { symptom: 'Bruna eller vattniga fläckar på blad och baljor, ibland med gul ring runt.', orsak: 'Bönfläcksjuka eller en bakteriesjukdom - följer ofta med fröet och sprids med vattenstänk.', atgard: 'Ta bort angripna plantor, rör inte plantorna när de är våta och spara inte egna frön från dem. Så glest och byt plats nästa år.' },
+      { symptom: 'Klasar av svarta eller gröna löss på skotten.', orsak: 'Bladlöss.', atgard: 'Spola bort med vattenstråle, upprepa efter några dagar. Dill eller ringblomma i närheten lockar till sig nyckelpigor och blomflugor som äter lössen.' }
+    ]
+  },
+
+  broccoli: {
+    name: 'Broccoli', sub: 'Näringstät · C-vitamin · K-vitamin · Folat',
+    zone: 'sol', maintenance: 'medel',
+    growth: { harvestDays: [60, 85] },
+    family: 'kal', feederType: 'heavy',
+    perioder: [
+      { cls: 'så', label: 'Så inne / plantera' }, { cls: 'plantera', label: 'Plantera ut' },
+      { cls: 'vårda', label: 'Vårda' }, { cls: 'skörda', label: 'Skörda' },
+      { cls: 'skörda', label: 'Skörda (tål frost)' }, { cls: 'vila', label: 'Vila' }
+    ],
+    plantering: { titel: 'Så inne eller köp planta', text: 'Så inomhus i april, 1 cm djupt, 4–6 veckor före utplantering, eller köp planta. Håll småplantorna ljust och svalt, men inte under ca 14 grader någon längre tid - då kan de bilda blomknopp för tidigt. Vänj dem vid utomhusklimat under en vecka och plantera ut från slutet av maj till mitten av juni, 40–50 cm mellan plantorna och 50–60 cm mellan raderna. Sätt dem lite djupare än de stod i krukan och tryck till jorden.' },
+    sorter: [{ namn: 'Calabrese (Calabrais)', beskrivning: 'äldre sort med 12–15 cm huvud och många sidoskott' }, { namn: 'De Cicco', beskrivning: 'små till medelstora huvuden, tidig, lång skörd av sidoskott' }],
+    skotsel: ['Sätt upp insektsnät direkt vid plantering och låt det sitta kvar.', 'Gödsla vid plantering och sedan ungefär var tredje vecka tills huvudet bildas.', 'Vattna jämnt, särskilt när huvudet börjar synas.', 'Lämna kvar plantan efter första skörden så kommer sidoskott.'],
+    skörd: 'Skär av huvudet med 10–15 cm stjälk när det är fast och knopparna är små, täta och mörkgröna, vanligen 9–12 veckor efter plantering. Börjar knopparna separera eller skymta gult ska det skördas samma dag, i värme går det på ett par dagar. Därefter ger plantan mindre sidoskott i flera veckor, ofta in i oktober. Tål några minusgrader.',
+    tips: 'Stjälken är lika god som huvudet - skala bort det yttre lagret. Broccoli håller bara några dagar i kylskåp men går bra att förvälla och frysa.',
+    companionGood: ['dill'], companionBad: ['jordgubbar', 'tomat'],
+    vattning: 'Vattna rikligt och jämnt, 2–3 gånger i veckan i torrt väder och 10–15 liter per kvadratmeter åt gången. Känsligast är veckorna efter plantering och när huvudet bildas. Torka ger små huvuden som snabbt går i blom.',
+    problem: [
+      { symptom: 'Hål i bladen, eller gröna larver inne i huvudet.', orsak: 'Kålfjärilslarver och larver av kålmal.', atgard: 'Insektsnät direkt vid plantering är det mest pålitliga skyddet. Finns larver redan: plocka bort dem för hand (titta på undersidan av bladen), eller använd BT-medel (Bacillus thuringiensis, t.ex. Turex), ett biologiskt medel som bara påverkar fjärilslarver och är ofarligt för bin. Lägg skördade huvuden i saltat vatten 15–20 minuter så kryper kvarvarande larver ut.' },
+      { symptom: 'Huvudet är mycket litet, eller blommar gult nästan direkt.', orsak: 'Stress: kyla på småplantorna, plantor som stått för länge i liten kruka, torka, näringsbrist eller stark värme.', atgard: 'Plantera ut unga plantor (4–6 veckor) och håll jämn vattning och näring. Skär av det lilla huvudet och låt sidoskotten komma. Gula blommor är ätliga.' },
+      { symptom: 'Plantan slokar i solen, växer dåligt och har knöliga rötter.', orsak: 'Klumprotsjuka. Är rötterna istället avgnagda av vita larver är det kålfluga.', atgard: 'Klumprot: kasta plantan i soporna, odla inga kålväxter där på minst 6 år och kalka till pH omkring 7. Kålfluga: insektsnät tätt mot marken från plantering, på en plats där det inte växte kål året innan.' },
+      { symptom: 'Blad avbitna eller hela plantor nedätna.', orsak: 'Rådjur - kål är en av deras favoriter, hela säsongen.', atgard: 'Ett nät eller en bur runt lådan är det mest pålitliga skyddet och behöver sitta kvar hela säsongen. Det behöver inte vara högt, eftersom en trång inhägnad utan tydlig flyktväg avskräcker rådjur mer än höjden gör. Ett stängsel runt hela tomten hade behövt vara minst 1,8–2 m.' },
+      { symptom: 'Hjärtbladen är vridna och skrynkliga, och inget huvud bildas.', orsak: 'Kan vara kålgallmygga, vars små larver suger i tillväxtpunkten. Skador från frost eller sniglar kan likna detta.', atgard: 'Plantan ger sällan ett huvud men kan ge sidoskott. Ta annars bort den. Insektsnät från plantering och byte av plats varje år förebygger.' }
     ]
   }
 };
