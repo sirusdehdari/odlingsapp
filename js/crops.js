@@ -4,14 +4,31 @@
 // för att slå ut en varning mot en annan låda (avstånd mäts mellan lådornas rutor).
 // Utelämnad = standard 1 m (bara direkt intilliggande lådor). Höjs bara för ett fåtal
 // väletablerade fall (doftstarka pollinerar-lockare) - ingen exakt vetenskap.
-const CROPS = {
+//
+// growth.harvestDays: [första, sista] dag för skörd, räknat från planteringsdatumet. Sista dagen är
+// när grödan senast bör tas upp, inte när den är som bäst. Samma startdag gäller för careSteps:
+// sådatum för direktsådda grödor, utplanteringsdatum för grödor som sätts ut som plantor, sättlök,
+// klyftor eller knölar. Alla dagar är uppskattningar (B4).
+// harvestMode: 'continuous' = skördas löpande och visas inte som försenad, 'once' = tas upp vid ett
+// tillfälle och bör vara skördad senast harvestDays[1].
+// careSteps: [{ id, text, fromDay, toDay?, everyDays? }]. Utan everyDays görs steget en gång mellan
+// fromDay och toDay. Med everyDays återkommer det från fromDay till och med toDay; utan toDay så länge
+// plantan står kvar. everyDays: 365 används för fleråriga växter.
+// OBS: de årliga stegen förutsätter plantering på våren. Planteras till exempel rabarber eller pepparrot
+// på hösten hamnar stegen ungefär ett halvår fel, och det måste logiken som läser dem ta hänsyn till.
+// Vattning ingår inte, den beror på vädret och står i vattning.
+const CROPS = { // KARTA:groddata
 
-  // ---------- SKUGGZON (7 lådor vid häcken) ----------
+  // ---------- GRÖDOR SOM KLARAR HALVSKUGGA ----------
 
   spenat: {
     name: 'Spenat', sub: 'Låg kalori · Järn · Folat · K-vitamin',
     zone: 'skugga', maintenance: 'latt',
     growth: { germinateDays: [5, 10], harvestDays: [40, 50] },
+    harvestMode: 'continuous',
+    careSteps: [
+      { id: 'nypa', text: 'Nyp bort blomknoppar så fort de syns', fromDay: 35, toDay: 63, everyDays: 7 }
+    ],
     family: 'spenatvaxt', feederType: 'light',
     perioder: [
       { cls: 'så', label: 'Så' },
@@ -23,7 +40,7 @@ const CROPS = {
     ],
     plantering: { titel: 'Så från frö', text: 'Direktså i rader med ca 15 cm mellanrum. Lägg fröna grunt, max 1–2 cm djupt, med 5 cm mellan fröna i raden. Täck lätt med jord och vattna försiktigt. Gror på 5–10 dagar. Behöver inte gallras – trivs tätt.' },
     sorter: [{ namn: 'Matador', beskrivning: 'klassisk svensk sort, stor och smakrik' }, { namn: 'Emilia', beskrivning: 'savoytyp, tålig' }],
-    skotsel: ['Håll jorden jämnt fuktig men inte blöt.', 'Behöver ingen gödning under säsongen.', 'Trivs i halvskugga – din odlingsplats passar utmärkt.', 'Går snabbt i frö vid värme. Skörda tidigt och så igen i slutet av juli.'],
+    skotsel: ['Håll jorden jämnt fuktig men inte blöt.', 'Behöver ingen gödning under säsongen.', 'Trivs i halvskugga.', 'Går snabbt i frö vid värme. Skörda tidigt och så igen i slutet av juli.'],
     skörd: 'Skörda de yttersta bladen löpande när de är minst handstora, och låt mitten fortsätta växa. Nyp bort blomknoppar direkt du ser dem - när plantan väl gått i blom blir bladen bittra och det är dags att så om.',
     tips: 'Bäst sådd i april och igen i slutet av juli för fin höstskörd.',
     companionGood: ['jordgubbar', 'lok'], companionBad: [],
@@ -39,9 +56,13 @@ const CROPS = {
     name: 'Ruccola', sub: 'Låg kalori · K-vitamin · Antioxidanter · C-vitamin',
     zone: 'skugga', maintenance: 'latt',
     growth: { germinateDays: [3, 5], harvestDays: [25, 35] },
+    harvestMode: 'continuous',
+    careSteps: [
+      { id: 'nypa', text: 'Nyp bort blomknoppar så fort de syns', fromDay: 28, toDay: 63, everyDays: 7 }
+    ],
     family: 'kal', feederType: 'light',
     perioder: [
-      { cls: 'så', label: 'Så' },
+      { cls: 'så-skörda', label: 'Så + skörda' },
       { cls: 'så-skörda', label: 'Så + skörda' },
       { cls: 'så-skörda', label: 'Så + skörda' },
       { cls: 'så-skörda', label: 'Så + skörda' },
@@ -64,6 +85,11 @@ const CROPS = {
     name: 'Sallat / Klippsallat', sub: 'Låg kalori · Folat · Fibrer · K-vitamin',
     zone: 'skugga', maintenance: 'latt',
     growth: { germinateDays: [7, 10], harvestDays: [45, 60] },
+    harvestMode: 'continuous',
+    careSteps: [
+      { id: 'gallra', text: 'Gallra till 15–20 cm mellan plantorna', fromDay: 14, toDay: 25 },
+      { id: 'godsla', text: 'Gödsla lätt', fromDay: 21, toDay: 63, everyDays: 14 }
+    ],
     family: 'korgblommig', feederType: 'light',
     perioder: [
       { cls: 'så', label: 'Så' },
@@ -80,7 +106,7 @@ const CROPS = {
     companionGood: ['morotter', 'radisor'], companionBad: [],
     vattning: 'Vattna regelbundet så jorden hålls jämnt fuktig, aldrig helt torr - sallat har grunda rötter och stressas snabbt av torka, vilket gör den bitter och får den att gå i blom fortare. Räkna med vattning varannan till var tredje dag i normalt väder, dagligen vid värmebölja.',
     problem: [
-      { symptom: 'Bladen smakar bittert.', orsak: 'Värmestress eller torka - sallat trivs bäst i svalare väder och blir bitter av påfrestning.', atgard: 'Vattna mer regelbundet och välj värmetåliga sorter som Batavia för sommarsådd. Din halvskuggiga odlingsplats hjälper redan här genom att undvika den värsta middagshettan.' },
+      { symptom: 'Bladen smakar bittert.', orsak: 'Värmestress eller torka - sallat trivs bäst i svalare väder och blir bitter av påfrestning.', atgard: 'Vattna mer regelbundet och välj värmetåliga sorter som Batavia för sommarsådd. Ett halvskuggigt läge hjälper också, eftersom plantorna slipper den värsta middagshettan.' },
       { symptom: 'Hål i bladen, ofta med blanka slemspår.', orsak: 'Sniglar - ett av de vanligaste problemen med sallat, särskilt i fuktig väderlek.', atgard: 'Plocka bort sniglar för hand kvällstid eller tidig morgon, använd ölfällor, eller strö ut skalgrus som barriär. Järnfosfat-baserade snigelmedel (t.ex. Ferramol eller Sluggo) är godkända för ekologisk odling och giftfria för husdjur, till skillnad från äldre metaldehydbaserade medel. Vid återkommande, kraftiga angrepp: nematoder (mikroskopiska rundmaskar som vattnas ut i jorden) är en biologisk, giftfri metod som angriper sniglar under jord.' },
       { symptom: 'Plantan skjuter upp en hög stjälk och blommar.', orsak: '"Går i blom" - utlöses av värme och långa dagar, snabbare hos huvudsallat än klippsallat.', atgard: 'Så nya omgångar var 3:e vecka så du alltid har yngre plantor på gång, och skörda i tid innan stjälken börjar sträcka sig.' }
     ]
@@ -90,9 +116,13 @@ const CROPS = {
     name: 'Rädisor', sub: 'Låg kalori · Fibrer · C-vitamin · Folat',
     zone: 'skugga', maintenance: 'latt',
     growth: { germinateDays: [3, 7], harvestDays: [21, 28] },
+    harvestMode: 'once',
+    careSteps: [
+      { id: 'gallra', text: 'Gallra till 5 cm mellan plantorna', fromDay: 7, toDay: 14 }
+    ],
     family: 'kal', feederType: 'light',
     perioder: [
-      { cls: 'så', label: 'Så' },
+      { cls: 'så-skörda', label: 'Så + skörda' },
       { cls: 'så-skörda', label: 'Så + skörda' },
       { cls: 'så-skörda', label: 'Så + skörda' },
       { cls: 'så-skörda', label: 'Så + skörda' },
@@ -117,21 +147,26 @@ const CROPS = {
   sockerartor: {
     name: 'Sockerärtor', sub: 'Protein · Fibrer · C-vitamin · B-vitamin',
     zone: 'skugga', maintenance: 'medel',
-    growth: { germinateDays: [8, 12], harvestDays: [60, 70] },
+    growth: { germinateDays: [8, 12], harvestDays: [65, 80] },
+    harvestMode: 'continuous',
+    careSteps: [
+      { id: 'stod', text: 'Sätt upp nät eller pinnar som plantorna kan klättra på', fromDay: 0, toDay: 14 },
+      { id: 'radjur', text: 'Sätt nät eller en låg bur runt plantorna om rådjur kommer åt dem', fromDay: 10, toDay: 20 }
+    ],
     family: 'baljvaxt', feederType: 'builder',
     perioder: [
       { cls: 'så', label: 'Så' }, { cls: 'vårda', label: 'Vårda' },
       { cls: 'skörda', label: 'Skörda' }, { cls: 'skörda', label: 'Skörda' },
       { cls: 'vila', label: 'Vila' }, { cls: 'vila', label: 'Vila' }
     ],
-    plantering: { titel: 'Så från frö', text: 'Direktså april–maj, 3–4 cm djupt, 8–10 cm mellanrum. Behöver stöd – pinnar eller nät. Häcken bakom lådorna är perfekt att luta dem mot.' },
+    plantering: { titel: 'Så från frö', text: 'Direktså april–maj, 3–4 cm djupt, 8–10 cm mellanrum. Behöver stöd – pinnar eller nät, eller ett staket att luta sig mot.' },
     skotsel: ['Vattna regelbundet, extra viktigt vid blomning.', 'Ingen gödning – fixerar eget kväve.', 'Se till att stöd finns tidigt.'],
     skörd: 'Skörda löpande när baljorna är fyllda men fortfarande gröna, blanka och krispiga - innan de börjar bli sega eller gulaktiga.',
     tips: 'Tidig sådd i april ger kraftiga plantor.',
     companionGood: ['morotter', 'radisor'], companionBad: ['lok', 'vitlok'],
     vattning: 'Vattna regelbundet, och extra rikligt när plantorna blommar och sätter baljor - det är då de är känsligast för torka, och vattenbrist ger färre och mindre baljor. I normalt väder räcker 2–3 gånger i veckan, oftare vid långvarig torka.',
     problem: [
-      { symptom: 'Unga skott och blad är avbitna, ibland hela plantor nedbetade.', orsak: 'Rådjur - särskilt tidigt på säsongen innan plantorna hunnit bli kraftiga och mindre attraktiva.', atgard: 'Ett nät eller en enkel bur runt just den här lådan brukar räcka även om den inte är hög - rådjur är betydligt mer försiktiga med att hoppa in i en trång inhägnad utan tydlig flyktväg än med att hoppa över ett öppet staket. Ta bort skyddet när plantorna blivit kraftigare och mindre lockande.' },
+      { symptom: 'Unga skott och blad är avbitna, ibland hela plantor nedbetade.', orsak: 'Rådjur - särskilt tidigt på säsongen innan plantorna hunnit bli kraftiga och mindre attraktiva.', atgard: 'Ett nät eller en enkel bur runt lådan brukar räcka även om den inte är hög - rådjur är betydligt mer försiktiga med att hoppa in i en trång inhägnad utan tydlig flyktväg än med att hoppa över ett öppet staket. Ta bort skyddet när plantorna blivit kraftigare och mindre lockande.' },
       { symptom: 'Täta kluster av små löss längst upp på skotten.', orsak: 'Bladlöss - dras ofta till unga, mjuka skott.', atgard: 'Spola bort med en vattenstråle, eller nyp av toppskotten där lössen samlas (fungerar ofta bra på ärtväxter). Dill eller ringblomma i närheten lockar till sig nyckelpigor och blomflugor som äter upp bladlössen.' },
       { symptom: 'Vita, mjöliga fläckar på bladen sent på säsongen.', orsak: 'Mjöldagg - vanligt i augusti när nätterna blir svalare och fuktigare samtidigt som dagarna fortfarande är varma.', atgard: 'Ge plantorna gott om luft mellan sig och undvik att vattna direkt på bladen. Sent på säsongen är det sällan värt att behandla mer aktivt - skörda det du kan innan angreppet tar över.' }
     ]
@@ -141,6 +176,12 @@ const CROPS = {
     name: 'Bondböna', sub: 'Protein · Fibrer · Järn · Folat',
     zone: 'skugga', maintenance: 'medel',
     growth: { germinateDays: [10, 14], harvestDays: [85, 100] },
+    harvestMode: 'continuous',
+    careSteps: [
+      { id: 'radjur', text: 'Sätt nät eller en låg bur runt plantorna om rådjur kommer åt dem', fromDay: 14, toDay: 24 },
+      { id: 'stod', text: 'Stötta plantorna med pinnar och snöre', fromDay: 35, toDay: 50 },
+      { id: 'toppa', text: 'Nyp av toppskotten när de första baljorna syns (frivilligt)', fromDay: 60, toDay: 75 }
+    ],
     family: 'baljvaxt', feederType: 'builder',
     perioder: [
       { cls: 'så', label: 'Så (apr)' }, { cls: 'vårda', label: 'Vårda' },
@@ -164,6 +205,11 @@ const CROPS = {
     name: 'Pak choi', sub: 'Låg kalori · K-vitamin · Kalcium · C-vitamin',
     zone: 'skugga', maintenance: 'latt',
     growth: { germinateDays: [4, 7], harvestDays: [30, 45] },
+    harvestMode: 'once',
+    careSteps: [
+      { id: 'gallra', text: 'Gallra till 25 cm mellan plantorna', fromDay: 10, toDay: 18 },
+      { id: 'godsla', text: 'Gödsla lätt', fromDay: 14, toDay: 35, everyDays: 7 }
+    ],
     family: 'kal', feederType: 'light',
     perioder: [
       { cls: 'vila', label: 'Vila' }, { cls: 'vila', label: 'Vila' },
@@ -186,7 +232,11 @@ const CROPS = {
   hostrattika: {
     name: 'Hösträttika', sub: 'Låg kalori · C-vitamin · Fibrer · Folat',
     zone: 'skugga', maintenance: 'latt',
-    growth: { germinateDays: [5, 10], harvestDays: [56, 70] },
+    growth: { germinateDays: [5, 10], harvestDays: [56, 90] },
+    harvestMode: 'once',
+    careSteps: [
+      { id: 'gallra', text: 'Gallra till 20–25 cm mellan plantorna', fromDay: 14, toDay: 21 }
+    ],
     family: 'kal', feederType: 'light',
     perioder: [
       { cls: 'vila', label: 'Vila' }, { cls: 'vila', label: 'Vila' },
@@ -196,7 +246,7 @@ const CROPS = {
     plantering: { titel: 'Så från frö', text: 'Direktså juli–tidig augusti, 1–2 cm djupt, 20–25 cm mellanrum (gallra). Juli är perfekt timing.' },
     sorter: [{ namn: 'China Rose', beskrivning: 'rosa/röd, pålitlig' }, { namn: 'Minowase', beskrivning: 'daikon-typ, lång och produktiv' }, { namn: 'Svarträttika (Rund svart vinter)', beskrivning: 'svart skal, vitt och skarpt kött, skördas redan vid 7–8 cm - behöver ett par veckor längre tid och ska därför sås i juli, lagrar bäst av de tre' }],
     skotsel: ['Vattna jämnt – ojämnt ger sprickor.', 'Ingen gödning behövs.', 'Tål lite frost.'],
-    skörd: 'Redo efter 8–10 veckor, ofta oktober–november. Dra upp en för att kolla storlek - bra skördestorlek är ca 10–15 cm i diameter beroende på sort. Förvara svalt och mörkt, håller sig länge.',
+    skörd: 'Redo efter 8–10 veckor, ofta september–oktober. Dra upp en för att kolla storlek - China Rose är lagom vid ca 5 cm i diameter, Minowase vid 5–7 cm i diameter och minst 30 cm längd, och svarträttika vid 7–8 cm i diameter. Förvara svalt och mörkt, håller sig länge.',
     tips: 'Bra eftergröda till vitlök i samma låda.',
     companionGood: [], companionBad: [],
     vattning: 'Vattna jämnt hela säsongen - precis som rädisor är hösträttika känslig för ojämn vattning, som ger sprickor och en skarpare, obehagligare smak. Räkna med 2–3 gånger i veckan i normalt väder.',
@@ -210,10 +260,15 @@ const CROPS = {
     name: 'Grönkål', sub: 'Mycket näringstät · K-vitamin · C-vitamin · Kalcium',
     zone: 'skugga', maintenance: 'latt',
     growth: { harvestDays: [60, 80] },
+    harvestMode: 'continuous',
+    careSteps: [
+      { id: 'nat', text: 'Sätt insektsnät över plantorna och täta mot marken', fromDay: 0, toDay: 2 },
+      { id: 'godsla', text: 'Gödsla lätt', fromDay: 30, toDay: 90, everyDays: 30 }
+    ],
     family: 'kal', feederType: 'heavy',
     perioder: [
       { cls: 'så', label: 'Så inne / plantera' }, { cls: 'plantera', label: 'Plantera ut' },
-      { cls: 'vårda', label: 'Vårda' }, { cls: 'vårda', label: 'Vårda' },
+      { cls: 'vårda', label: 'Vårda' }, { cls: 'vårda-skörda', label: 'Vårda + skörda' },
       { cls: 'skörda', label: 'Skörda' }, { cls: 'skörda', label: 'Skörda (tål frost)' }
     ],
     plantering: { titel: 'Så inne eller köp planta', text: 'Så inomhus i april eller köp färdig planta, plantera ut i maj–juni med 40 cm mellanrum. Klarar halvskugga bra.' },
@@ -233,6 +288,11 @@ const CROPS = {
     name: 'Mangold', sub: 'Näringstät · K-vitamin · Magnesium · Järn',
     zone: 'skugga', maintenance: 'latt',
     growth: { germinateDays: [7, 10], harvestDays: [50, 60] },
+    harvestMode: 'continuous',
+    careSteps: [
+      { id: 'gallra', text: 'Gallra till 30 cm mellan plantorna', fromDay: 18, toDay: 30 },
+      { id: 'godsla', text: 'Gödsla lätt', fromDay: 45, toDay: 110, everyDays: 60 }
+    ],
     family: 'spenatvaxt', feederType: 'light',
     perioder: [
       { cls: 'så', label: 'Så' }, { cls: 'vårda-skörda', label: 'Vårda + skörda' },
@@ -254,11 +314,16 @@ const CROPS = {
   purjolok: {
     name: 'Purjolök', sub: 'Lagrar bra · K-vitamin · Folat',
     zone: 'skugga', maintenance: 'latt',
-    growth: { harvestDays: [90, 120] },
+    growth: { harvestDays: [105, 150] },
+    harvestMode: 'continuous',
+    careSteps: [
+      { id: 'godsla', text: 'Gödsla lätt', fromDay: 30, toDay: 90, everyDays: 30 },
+      { id: 'kupa', text: 'Fyll på jord runt skaften för längre vitt skaft (frivilligt)', fromDay: 45, toDay: 105, everyDays: 30 }
+    ],
     family: 'lok', feederType: 'heavy',
     perioder: [
       { cls: 'så', label: 'Plantera' }, { cls: 'vårda', label: 'Vårda' },
-      { cls: 'vårda', label: 'Vårda' }, { cls: 'vårda', label: 'Vårda' },
+      { cls: 'vårda', label: 'Vårda' }, { cls: 'vårda-skörda', label: 'Vårda + skörda' },
       { cls: 'skörda', label: 'Skörda' }, { cls: 'skörda', label: 'Skörda (tål frost)' }
     ],
     plantering: { titel: 'Plantera små plantor', text: 'Köp små plantor eller så inomhus i mars, plantera ut i maj i 15 cm djupa fåror, 15 cm mellanrum. Fyll på jord runt stjälken över säsongen för mer vitt skaft (frivilligt).' },
@@ -276,12 +341,16 @@ const CROPS = {
   jordartskocka: {
     name: 'Jordärtskocka', sub: 'Mycket hög avkastning · Fibrer (inulin) · Kalium',
     zone: 'skugga', maintenance: 'latt',
-    growth: { harvestDays: [150, 180] },
+    growth: { harvestDays: [180, 330] },
+    harvestMode: 'continuous',
+    careSteps: [
+      { id: 'gallra', text: 'Gräv upp de knölar du inte vill ha kvar innan nya skott kommer', fromDay: 345, everyDays: 365 }
+    ],
     family: 'korgblommig', feederType: 'light',
     perioder: [
       { cls: 'så', label: 'Plantera knölar' }, { cls: 'vårda', label: 'Vårda' },
       { cls: 'vårda', label: 'Vårda' }, { cls: 'vårda', label: 'Vårda' },
-      { cls: 'vårda', label: 'Vila (mognar)' }, { cls: 'skörda', label: 'Skörda hela vintern' }
+      { cls: 'vårda-skörda', label: 'Mognar + skörda (okt)' }, { cls: 'skörda', label: 'Skörda hela vintern' }
     ],
     plantering: { titel: 'Plantera knölar', text: 'Plantera knölar i april, 10 cm djupt, 40 cm mellanrum. Extremt lättodlad – växer nästan som ogräs.' },
     skotsel: ['Vattna vid långvarig torka, annars sköter den sig själv.', 'Ingen gödning behövs.', 'Kan bli hög (2–3 m) – plantera där den inte skuggar annat.'],
@@ -297,17 +366,23 @@ const CROPS = {
   vitlok: {
     name: 'Vitlök', sub: 'Prebiotika · Allicin · Immunförsvar · Antioxidanter',
     zone: 'skugga', maintenance: 'latt',
-    growth: { harvestDays: [270, 300] },
+    growth: { harvestDays: [280, 315] },
+    harvestMode: 'once',
+    careSteps: [
+      { id: 'godsla', text: 'Ge lite kvävegödsel när bladen syns på våren', fromDay: 190, toDay: 215 },
+      { id: 'nypa', text: 'Bryt av blomstjälken om sorten bildar en', fromDay: 250, toDay: 270 },
+      { id: 'torka', text: 'Sluta vattna så att huvudena hinner torka före skörd', fromDay: 252, toDay: 262 }
+    ],
     family: 'lok', feederType: 'light',
     perioder: [
       { cls: 'vårda', label: 'Vårda' }, { cls: 'vårda', label: 'Vårda' },
-      { cls: 'skörda', label: 'Skörda (jul)' }, { cls: 'vila', label: 'Vila' },
+      { cls: 'skörda', label: 'Skörda (jul)' }, { cls: 'skörda', label: 'Skörda (början av aug)' },
       { cls: 'så', label: 'Plantera klyftor (sep)' }, { cls: 'vårda', label: 'Övervintrar' }
     ],
     plantering: { titel: 'Plantera klyftor i september', text: 'Dela ett vitlökshuvud i klyftor. Plantera september–oktober, spets uppåt, 5 cm djupt, 10–15 cm mellanrum. Övervintrar utan skötsel.' },
     skotsel: ['Minimal skötsel – vattna vid torka.', 'Lätt kvävegödning på våren när bladen syns.', 'Lämnar välmående jord efter sig – bra förväxt.'],
-    skörd: 'Skörda i juli när bladen gulnar och böjer sig ner mot marken - det är då huvudena är mogna. Låt torka i solen några dagar (eller inomhus vid regn) innan förvaring.',
-    tips: 'Lådan frigörs i juli – perfekt timing för hösträttika eller pak choi som eftergröda.',
+    skörd: 'Skörda från mitten av juli till början av augusti, när bladen gulnar och böjer sig ner mot marken - det är då huvudena är mogna. Låt torka i solen några dagar (eller inomhus vid regn) innan förvaring.',
+    tips: 'Lådan frigörs i juli eller början av augusti – perfekt timing för hösträttika eller pak choi som eftergröda.',
     companionGood: ['morotter'], companionBad: ['bondbona', 'sockerartor'],
     vattning: 'Minimal vattning behövs - vitlök klarar sig bra på naturlig nederbörd i Uppland de flesta år. Vattna bara vid längre torrperioder under våren, och sluta helt med vattning ca 3–4 veckor innan skörd så huvudena hinner torka och lagra bättre.',
     problem: [
@@ -316,17 +391,21 @@ const CROPS = {
     ]
   },
 
-  // ---------- SOL-ZON (4 lådor, sol hela dagen) ----------
+  // ---------- GRÖDOR SOM VILL HA FULL SOL ----------
 
   potatis: {
     name: 'Potatis', sub: 'Mycket hög avkastning · Kalium · C-vitamin · Fibrer',
     zone: 'sol', maintenance: 'latt',
-    growth: { harvestDays: [70, 110] },
+    growth: { harvestDays: [70, 130] },
+    harvestMode: 'once',
+    careSteps: [
+      { id: 'kupa', text: 'Kupa jord runt stjälkarna så att knölarna täcks', fromDay: 30, toDay: 50, everyDays: 20 }
+    ],
     family: 'nattskatta', feederType: 'heavy',
     perioder: [
       { cls: 'så', label: 'Sätt sättpotatis' }, { cls: 'vårda', label: 'Vårda' },
-      { cls: 'vårda', label: 'Vårda' }, { cls: 'skörda', label: 'Skörda' },
-      { cls: 'vila', label: 'Vila' }, { cls: 'vila', label: 'Vila' }
+      { cls: 'vårda-skörda', label: 'Vårda + färskpotatis' }, { cls: 'skörda', label: 'Skörda' },
+      { cls: 'skörda', label: 'Skörda (sep)' }, { cls: 'vila', label: 'Vila' }
     ],
     plantering: { titel: 'Sätt sättpotatis', text: 'Förgro sättpotatis ljust och svalt i april. Sätt ut i maj, 10 cm djupt, 30 cm mellanrum.' },
     skotsel: ['Vattna regelbundet, mer vid knölbildning.', 'Kupa jord runt stjälkarna 1–2 gånger (frivilligt, ger mer skörd men inte ett krav).', 'Annars bara vänta.'],
@@ -337,29 +416,35 @@ const CROPS = {
     problem: [
       { symptom: 'Bruna, snabbt växande fläckar på bladen, ofta efter en fuktig period, hela plantan kan vissna ner på några dagar.', orsak: 'Potatisbladmögel - den allvarligaste potatissjukdomen i svenskt klimat, gynnas kraftigt av fukt och sprids snabbt mellan plantor.', atgard: 'Ta bort och kasta (inte kompostera) angripna blad/plantor så fort du ser det. Ge plantorna gott om utrymme för luftcirkulation och undvik att vattna på bladen. Om blasten är angripen men knölarna verkar friska: skörda tidigt hellre än att vänta.' },
       { symptom: 'Gröna partier på potatisen.', orsak: 'Knölen har fått ljus, vilket bildar solanin - giftigt i större mängder.', atgard: 'Kupa jord runt stjälkarna så knölarna hålls täckta, och skär bort gröna partier helt innan tillagning.' },
-      { symptom: 'Hål i knölarna, ibland med små larver inuti.', orsak: 'Potatisbagge (Coloradoskalbagge, ovanlig men förekommer) eller trådmask.', atgard: 'Kolla undersidan av blad efter gula/orange äggkluster och plocka bort för hand. Växelbruk (byt låda för potatis år från år) minskar trådmaskproblem.' }
+      { symptom: 'Smala, djupa hål i knölarna, ibland med en gulbrun, hård och trådsmal larv inuti.', orsak: 'Trådmask - larver av knäppare (en skalbagge) som lever flera år i jorden. Vanligast där det nyligen varit gräsmatta eller annan gräsbevuxen mark.', atgard: 'Byt plats för potatisen varje år och undvik att sätta den i en nyuppbruten gräsmatta de första åren. Skörda så snart knölarna är mogna, skadorna ökar ju längre de ligger kvar i jorden på hösten. Skär bort de angripna delarna och ät de skadade knölarna först, de lagrar dåligt.' }
     ]
   },
 
   morotter: {
     name: 'Morötter', sub: 'Mycket bra lagring · Betakaroten · Fibrer',
     zone: 'sol', maintenance: 'latt',
-    growth: { germinateDays: [14, 21], harvestDays: [65, 80] },
+    growth: { germinateDays: [14, 21], harvestDays: [95, 155] },
+    harvestMode: 'once',
+    careSteps: [
+      { id: 'duk', text: 'Täck raden med fiberduk mot morotsfluga och täta mot marken', fromDay: 0, toDay: 2 },
+      { id: 'gallra', text: 'Gallra till 3–5 cm mellan plantorna', fromDay: 25, toDay: 40 },
+      { id: 'kupa', text: 'Kupa lite jord över rötter som sticker upp', fromDay: 75, toDay: 90 }
+    ],
     family: 'flockblommig', feederType: 'light',
     perioder: [
       { cls: 'så', label: 'Så' }, { cls: 'vårda', label: 'Vårda' },
-      { cls: 'vårda', label: 'Vårda' }, { cls: 'vårda', label: 'Vårda' },
+      { cls: 'vårda', label: 'Vårda' }, { cls: 'vårda-skörda', label: 'Vårda + skörda' },
       { cls: 'skörda', label: 'Skörda' }, { cls: 'vila', label: 'Vila' }
     ],
     plantering: { titel: 'Så från frö', text: 'Direktså april–maj, 1 cm djupt, rader 20 cm mellanrum. Gallra en gång till 3–5 cm när de grott (enda ingreppet utöver vattning).' },
     skotsel: ['Vattna jämnt – ojämn vattning ger delade rötter.', 'Ingen gödning behövs.'],
-    skörd: 'Redo från augusti, ca 65–80 dagar efter sådd. Dra försiktigt upp en morot för att kolla storlek - full längd och en tydlig orange färg är tecken på mogen morot. Kan lämnas i jorden till första frosten (smaken blir sötare av kylan), eller lagras i kyl/jordkällare i månader.',
+    skörd: 'Fullvuxna från augusti, ca 14 veckor efter sådd. Späda morötter kan dras några veckor tidigare. Dra försiktigt upp en morot för att kolla storlek - full längd och en tydlig orange färg är tecken på mogen morot. Kan lämnas i jorden till första frosten (smaken blir sötare av kylan), eller lagras i kyl/jordkällare i månader.',
     tips: 'En av de bästa grödorna för lagring – smaken blir ofta bättre efter lätt frost.',
     companionGood: ['lok', 'salladslok', 'sallat', 'purjolok', 'vitlok'], companionBad: ['dill'],
     vattning: 'Vattna jämnt och regelbundet, 2 gånger i veckan i normalt väder - ojämn vattning (torrt följt av mycket vatten) är den vanligaste orsaken till delade eller deformerade rötter. Extra viktigt att hålla jämnt fuktigt under groningen (de första 2–3 veckorna).',
     problem: [
       { symptom: 'Roten har delat sig i flera "ben" istället för att växa som en rak morot.', orsak: 'Ojämn vattning, eller stenar/kompakt jord som roten stött på och tvingats växa runt.', atgard: 'Vattna jämnare, och sikta bort de största stenarna ur jorden innan sådd nästa gång. Smakmässigt påverkas inte moroten - bara utseendet.' },
-      { symptom: 'Bruna, inkurvade gångar/tunnlar i själva roten när du skär upp den.', orsak: 'Morotsfluga - flugans larver gräver sig in i roten, ett av de vanligaste morotsproblemen.', atgard: 'Täck raden med fiberduk direkt efter sådd - det är i princip det enda pålitliga skyddet. Lök i närheten (redan en av dina kompanjoner) kan enligt tradition hjälpa maskera doften som lockar flugan, men fiberduk är det som faktiskt är bevisat pålitligt.' },
+      { symptom: 'Bruna, inkurvade gångar/tunnlar i själva roten när du skär upp den.', orsak: 'Morotsfluga - flugans larver gräver sig in i roten, ett av de vanligaste morotsproblemen.', atgard: 'Täck raden med fiberduk direkt efter sådd - det är i princip det enda pålitliga skyddet. Lök i närheten kan enligt tradition hjälpa maskera doften som lockar flugan, men fiberduk är det som faktiskt är bevisat pålitligt.' },
       { symptom: 'De grönaktiga topparna på rötterna som sticker upp ur jorden.', orsak: 'Roten har fått ljus, precis som hos potatis - ofarligt men kan smaka bittrare.', atgard: 'Kupa lite jord över de exponerade topparna när du ser dem.' }
     ]
   },
@@ -367,17 +452,21 @@ const CROPS = {
   rodbetor: {
     name: 'Rödbetor', sub: 'Utmärkt lagring · Folat · Nitrat · Antioxidanter',
     zone: 'sol', maintenance: 'latt',
-    growth: { germinateDays: [7, 14], harvestDays: [55, 70] },
+    growth: { germinateDays: [7, 14], harvestDays: [65, 130] },
+    harvestMode: 'once',
+    careSteps: [
+      { id: 'gallra', text: 'Gallra till 10 cm mellan plantorna', fromDay: 18, toDay: 30 }
+    ],
     family: 'spenatvaxt', feederType: 'light',
     perioder: [
       { cls: 'så', label: 'Så' }, { cls: 'vårda', label: 'Vårda' },
-      { cls: 'vårda', label: 'Vårda' }, { cls: 'skörda', label: 'Skörda' },
+      { cls: 'vårda-skörda', label: 'Vårda + skörda' }, { cls: 'skörda', label: 'Skörda' },
       { cls: 'skörda', label: 'Skörda' }, { cls: 'vila', label: 'Vila' }
     ],
     plantering: { titel: 'Så från frö', text: 'Direktså maj, 2 cm djupt, 30 cm mellan rader. Gallra till 10 cm mellanrum när de grott.' },
     sorter: [{ namn: 'Detroit 2 (Bolivar)', beskrivning: 'klassisk rund och mörkröd sort, pålitlig och bra för lagring' }, { namn: 'Polkabeta (Chioggia)', beskrivning: 'rosa- och vitrandig inuti, mild och söt - ränderna bleknar vid kokning' }, { namn: 'Gulbeta (t.ex. Burpees Golden)', beskrivning: 'gul, mild och färgar inte av sig, gror ofta ojämnt, lägg fröna lite tätare' }],
     skotsel: ['Vattna jämnt.', 'Ingen gödning behövs.'],
-    skörd: 'Redo på 8–10 veckor, vid ca 5–8 cm diameter för bäst smak (större blir träigare). Dra upp en för att kolla. Lagrar utmärkt i kyl eller jordkällare hela vintern.',
+    skörd: 'Redo från ca 9–10 veckor efter sådd, vid ca 5–8 cm diameter för bäst smak (större blir träigare). Dra upp en för att kolla. Lagrar utmärkt i kyl eller jordkällare hela vintern.',
     tips: 'Bladen är också ätbara – som mangold.',
     companionGood: ['lok'], companionBad: ['bondbona'],
     vattning: 'Vattna jämnt, 2 gånger i veckan i normalt väder - liksom morötter ger ojämn vattning sämre resultat, här i form av träiga eller sprickiga rötter snarare än delade.',
@@ -390,7 +479,11 @@ const CROPS = {
   lok: {
     name: 'Gul lök (sättlök)', sub: 'Lagrar mycket länge · Antioxidanter · Prebiotika',
     zone: 'sol', maintenance: 'latt',
-    growth: { harvestDays: [90, 110] },
+    growth: { harvestDays: [95, 120] },
+    harvestMode: 'once',
+    careSteps: [
+      { id: 'torka', text: 'Sluta vattna så att löken hinner torka före skörd', fromDay: 75, toDay: 82 }
+    ],
     family: 'lok', feederType: 'light',
     perioder: [
       { cls: 'så', label: 'Sätt sättlök' }, { cls: 'vårda', label: 'Vårda' },
@@ -412,12 +505,18 @@ const CROPS = {
   palsternacka: {
     name: 'Palsternacka', sub: 'Mycket bra lagring · Fibrer · Folat · Kalium',
     zone: 'sol', maintenance: 'latt',
-    growth: { germinateDays: [14, 21], harvestDays: [100, 120] },
+    growth: { germinateDays: [14, 21], harvestDays: [150, 320] },
+    harvestMode: 'once',
+    careSteps: [
+      { id: 'duk', text: 'Täck raden med fiberduk mot morotsfluga och täta mot marken', fromDay: 0, toDay: 2 },
+      { id: 'gallra', text: 'Gallra så att det är minst 10 cm mellan plantorna', fromDay: 28, toDay: 42 },
+      { id: 'tacka', text: 'Täck med 10–20 cm löv eller halm om rötterna ska stå kvar över vintern', fromDay: 185, toDay: 205 }
+    ],
     family: 'flockblommig', feederType: 'light',
     perioder: [
       { cls: 'så', label: 'Så' }, { cls: 'vårda', label: 'Vårda' },
       { cls: 'vårda', label: 'Vårda' }, { cls: 'vårda', label: 'Vårda' },
-      { cls: 'vila', label: 'Mognar' }, { cls: 'skörda', label: 'Skörda (tål frost)' }
+      { cls: 'skörda', label: 'Skörda (okt)' }, { cls: 'skörda', label: 'Skörda (tål frost)' }
     ],
     plantering: { titel: 'Så från frö', text: 'Direktså april–maj, 2 cm djupt, 20 cm mellanrum. Långsam grodd (2–3 veckor) – ha tålamod.' },
     skotsel: ['Vattna jämnt de första veckorna.', 'Ingen gödning behövs.', 'I princip skötselfri efter groning.'],
@@ -434,7 +533,12 @@ const CROPS = {
   vitkal: {
     name: 'Vitkål', sub: 'Mycket bra lagring · C-vitamin · Fibrer',
     zone: 'sol', maintenance: 'latt',
-    growth: { harvestDays: [70, 90] },
+    growth: { harvestDays: [80, 120] },
+    harvestMode: 'once',
+    careSteps: [
+      { id: 'nat', text: 'Sätt insektsnät över plantorna och täta mot marken', fromDay: 0, toDay: 2 },
+      { id: 'godsla', text: 'Gödsla', fromDay: 30, toDay: 60, everyDays: 30 }
+    ],
     family: 'kal', feederType: 'heavy',
     perioder: [
       { cls: 'så', label: 'Så inne / plantera' }, { cls: 'plantera', label: 'Plantera ut' },
@@ -458,6 +562,15 @@ const CROPS = {
     name: 'Tomat', sub: 'Näringsrik · Lykopen · C-vitamin · Kalium',
     zone: 'sol', maintenance: 'krav',
     growth: { harvestDays: [60, 80] },
+    harvestMode: 'continuous',
+    careSteps: [
+      { id: 'stod', text: 'Sätt en stadig stödpinne intill plantan', fromDay: 0, toDay: 2 },
+      { id: 'radjur', text: 'Sätt nät eller en låg bur runt plantorna om rådjur kommer åt dem', fromDay: 0, toDay: 5 },
+      { id: 'nypa', text: 'Nyp bort sidoskotten', fromDay: 14, toDay: 84, everyDays: 7 },
+      { id: 'bind', text: 'Bind upp stammen mot stödet', fromDay: 14, toDay: 84, everyDays: 14 },
+      { id: 'godsla', text: 'Gödsla med tomatnäring', fromDay: 21, toDay: 84, everyDays: 14 },
+      { id: 'toppa', text: 'Toppa högväxande sorter två blad ovanför den översta blomklasen', fromDay: 55, toDay: 70 }
+    ],
     family: 'nattskatta', feederType: 'heavy',
     perioder: [
       { cls: 'vila', label: 'Vila' }, { cls: 'plantera', label: 'Plantera ut' },
@@ -465,7 +578,7 @@ const CROPS = {
       { cls: 'skörda', label: 'Skörda' }, { cls: 'vila', label: 'Slut' }
     ],
     plantering: { titel: 'Köp planta – plantera ut i juni', text: 'Köp färdig planta, plantera på varmaste platsen efter frostrisken passerat (ca juni). Sätt upp stöd/pinne direkt vid plantering.' },
-    skotsel: ['Vattna jämnt vid roten, aldrig på bladen.', 'Gödsla med tomatnäring varannan vecka.', 'Nyp bort sidoskott ("amputera") löpande genom säsongen – detta är den skötsel du tyckte var jobbig.', 'Bind upp stammen mot stödet allt eftersom den växer.'],
+    skotsel: ['Vattna jämnt vid roten, aldrig på bladen.', 'Gödsla med tomatnäring varannan vecka.', 'Nyp bort sidoskott ("amputera") löpande genom säsongen, ungefär en gång i veckan.', 'Bind upp stammen mot stödet allt eftersom den växer.'],
     skörd: 'Plocka när frukterna är helt genomfärgade (röda, gula etc. beroende på sort) och lossnar lätt med ett litet ryck. I slutet av säsongen (september): plocka gröna frukter innan första frosten och eftermogna dem inomhus i fönsterkarmen, gärna bredvid ett moget äpple som påskyndar mognaden.',
     tips: 'Den mest skötselkrävande grödan i den här banken – flaggas medvetet som krävande. Bladmögel/torrfläcksjuka är vanligt i fuktiga somrar.',
     companionGood: ['basilika', 'morotter'], companionBad: ['potatis', 'gurka', 'vitkal', 'gronkal'],
@@ -483,6 +596,12 @@ const CROPS = {
     name: 'Gurka', sub: 'Vätskerik · K-vitamin · Kalium',
     zone: 'sol', maintenance: 'medel',
     growth: { harvestDays: [50, 70] },
+    harvestMode: 'continuous',
+    careSteps: [
+      { id: 'stod', text: 'Sätt upp spaljé till klättrande sorter', fromDay: 0, toDay: 7 },
+      { id: 'radjur', text: 'Sätt nät eller en låg bur runt plantorna om rådjur kommer åt dem', fromDay: 0, toDay: 5 },
+      { id: 'godsla', text: 'Gödsla med tomatnäring', fromDay: 14, toDay: 84, everyDays: 14 }
+    ],
     family: 'gurkvaxt', feederType: 'heavy',
     perioder: [
       { cls: 'vila', label: 'Vila' }, { cls: 'plantera', label: 'Plantera ut' },
@@ -507,6 +626,12 @@ const CROPS = {
     name: 'Paprika / Chili', sub: 'C-vitamin · Antioxidanter · Capsaicin (chili)',
     zone: 'sol', maintenance: 'krav',
     growth: { harvestDays: [70, 90] },
+    harvestMode: 'continuous',
+    careSteps: [
+      { id: 'radjur', text: 'Sätt nät eller en låg bur runt plantorna om rådjur kommer åt dem', fromDay: 0, toDay: 5 },
+      { id: 'godsla', text: 'Gödsla med tomatnäring', fromDay: 14, toDay: 84, everyDays: 7 },
+      { id: 'stod', text: 'Bind upp plantan om frukterna tynger ner den', fromDay: 50, toDay: 70 }
+    ],
     family: 'nattskatta', feederType: 'heavy',
     perioder: [
       { cls: 'vila', label: 'Vila' }, { cls: 'plantera', label: 'Plantera ut' },
@@ -531,11 +656,17 @@ const CROPS = {
     name: 'Squash / Sommarsquash', sub: 'Låg kalori · Fibrer · B-vitamin · Kalium',
     zone: 'sol', maintenance: 'medel', fillsBox: true,
     growth: { harvestDays: [45, 60] },
+    harvestMode: 'continuous',
+    careSteps: [
+      { id: 'radjur', text: 'Sätt nät eller en låg bur runt plantorna om rådjur kommer åt dem', fromDay: 0, toDay: 5 },
+      { id: 'godsla', text: 'Gödsla med tomatnäring', fromDay: 14, toDay: 70, everyDays: 14 },
+      { id: 'pollinera', text: 'Pollinera för hand med pensel om ingen frukt bildas', fromDay: 35, toDay: 50 }
+    ],
     family: 'gurkvaxt', feederType: 'heavy',
     perioder: [
       { cls: 'vila', label: 'Vila' }, { cls: 'plantera', label: 'Plantera ut' },
       { cls: 'vårda-skörda', label: 'Vårda + skörda' }, { cls: 'skörda', label: 'Skörda' },
-      { cls: 'vila', label: 'Slut' }, { cls: 'vila', label: 'Vila' }
+      { cls: 'skörda', label: 'Skörda till frost' }, { cls: 'vila', label: 'Vila' }
     ],
     plantering: { titel: 'Köp planta – plantera ut i juni', text: 'Köp färdig planta i slutet av maj eller juni. En planta per låda – de blir enorma. Plantera mitt i lådan, vattna rejält direkt efter.' },
     skotsel: ['Vattna rikligt varje dag vid roten, aldrig på bladen.', 'Gödsla med tomatnäring varannan vecka.', 'Om ingen frukt bildas: pollinera för hand med en pensel mellan blommorna.'],
@@ -554,6 +685,11 @@ const CROPS = {
     name: 'Pimiento de Padrón', sub: 'Låg kalori · C-vitamin · Capsaicin · Antioxidanter',
     zone: 'sol', maintenance: 'krav',
     growth: { harvestDays: [60, 80] },
+    harvestMode: 'continuous',
+    careSteps: [
+      { id: 'radjur', text: 'Sätt nät eller en låg bur runt plantorna om rådjur kommer åt dem', fromDay: 0, toDay: 5 },
+      { id: 'godsla', text: 'Gödsla med tomatnäring', fromDay: 14, toDay: 84, everyDays: 7 }
+    ],
     family: 'nattskatta', feederType: 'heavy',
     perioder: [
       { cls: 'vila', label: 'Vila' }, { cls: 'plantera', label: 'Plantera ut' },
@@ -567,7 +703,7 @@ const CROPS = {
     companionGood: [], companionBad: [],
     vattning: 'Vattna måttligt - låt jorden torka ut 2–3 cm ner mellan vattningarna snarare än att hålla den jämnt fuktig. Padrón är mer torktålig än paprika men ogillar stående blöt jord.',
     problem: [
-      { symptom: 'Blommorna faller av utan att bilda frukt.', orsak: 'Precis som paprika (samma växtfamilj) är Padrón känslig för kalla nätter och sätter sämre frukt om temperaturen faller mycket under natten.', atgard: 'Ge den varmaste och mest vindskyddade platsen i din odling. En del år ger helt enkelt mindre skörd på grund av sommarens väder - detta är förväntat i vårt klimat, inte ett tecken på att något gjorts fel.' },
+      { symptom: 'Blommorna faller av utan att bilda frukt.', orsak: 'Precis som paprika (samma växtfamilj) är Padrón känslig för kalla nätter och sätter sämre frukt om temperaturen faller mycket under natten.', atgard: 'Ge den varmaste och mest vindskyddade platsen i odlingen. En del år ger helt enkelt mindre skörd på grund av sommarens väder - detta är förväntat i vårt klimat, inte ett tecken på att något gjorts fel.' },
       { symptom: 'Frukterna är alla milda, ingen enda är stark.', orsak: 'Slumpen - hur stark en Padrón-frukt blir varierar naturligt även på samma planta, och stress (torka, värme) tenderar att ge fler starka frukter.', atgard: 'Inget att åtgärda - det är själva charmen med grödan. Lite vattenstress kan öka andelen starka frukter om du vill experimentera.' },
       { symptom: 'Plantorna är avbetade eller uppätna, ibland efter att de redan satt frukt.', orsak: 'Rådjur - paprika/chili-växter är inte deras favoritföda (de föredrar kål och baljväxter), men äts definitivt om de är hungriga nog eller om annat är slut, särskilt tidigt på säsongen innan plantan hunnit bli kraftig.', atgard: 'Ett nät eller en enkel bur runt lådan räcker oftast, även lågt - rådjur är mer försiktiga med att hoppa in i en trång inhägnad utan tydlig flyktväg än med att hoppa över ett öppet staket. Ett heltäckande, rådjurssäkert stängsel runt hela tomten hade annars behövt vara minst 1,8–2 m högt. Doftbaserade avskräckningsmedel (vitlök/ägg-sprej, eller kommersiella blodmjölsbaserade produkter som Plantskydd) kan hjälpa som komplement men måste sprutas om efter regn och ger inget garanterat skydd.' }
     ]
@@ -579,6 +715,11 @@ const CROPS = {
     name: 'Basilika', sub: 'Aromatisk · Antioxidanter · K-vitamin',
     zone: 'sol', maintenance: 'medel', effectRadius: 2,
     growth: { harvestDays: [30, 45] },
+    harvestMode: 'continuous',
+    careSteps: [
+      { id: 'duk', text: 'Täck med fiberduk om natten blir kallare än 10 grader', fromDay: 0, toDay: 14 },
+      { id: 'nypa', text: 'Nyp bort blomställningarna', fromDay: 21, toDay: 84, everyDays: 7 }
+    ],
     family: 'kransblommig', feederType: 'light',
     perioder: [
       { cls: 'vila', label: 'Vila' }, { cls: 'plantera', label: 'Plantera ut (efter frost)' },
@@ -600,7 +741,11 @@ const CROPS = {
   timjan: {
     name: 'Timjan', sub: 'Aromatisk · Perenn · Antioxidanter',
     zone: 'sol', maintenance: 'latt', effectRadius: 2,
-    growth: { harvestDays: [30, 45] },
+    growth: { harvestDays: [35, 60] },
+    harvestMode: 'continuous',
+    careSteps: [
+      { id: 'klippa', text: 'Klipp ner plantan lätt på våren', fromDay: 345, everyDays: 365 }
+    ],
     family: 'kransblommig', feederType: 'light',
     perioder: [
       { cls: 'plantera', label: 'Plantera' }, { cls: 'skörda', label: 'Skörda' },
@@ -621,7 +766,11 @@ const CROPS = {
   oregano: {
     name: 'Oregano', sub: 'Aromatisk · Perenn · Antioxidanter',
     zone: 'sol', maintenance: 'latt', effectRadius: 2,
-    growth: { harvestDays: [30, 45] },
+    growth: { harvestDays: [35, 60] },
+    harvestMode: 'continuous',
+    careSteps: [
+      { id: 'klippa', text: 'Klipp ner plantan efter blomningen', fromDay: 80, everyDays: 365 }
+    ],
     family: 'kransblommig', feederType: 'light',
     perioder: [
       { cls: 'plantera', label: 'Plantera' }, { cls: 'skörda', label: 'Skörda' },
@@ -642,7 +791,11 @@ const CROPS = {
   graslok: {
     name: 'Gräslök', sub: 'Aromatisk · Perenn · K-vitamin',
     zone: 'valfri', maintenance: 'latt', effectRadius: 2,
-    growth: { germinateDays: [10, 14], harvestDays: [30, 45] },
+    growth: { germinateDays: [10, 14], harvestDays: [35, 90] },
+    harvestMode: 'continuous',
+    careSteps: [
+      { id: 'klippa', text: 'Klipp ner blommande strån', fromDay: 45, everyDays: 365 }
+    ],
     family: 'lok', feederType: 'light',
     perioder: [
       { cls: 'så', label: 'Plantera/så' }, { cls: 'skörda', label: 'Skörda' },
@@ -664,6 +817,10 @@ const CROPS = {
     name: 'Persilja', sub: 'Mycket näringstät · K-vitamin · C-vitamin · Järn',
     zone: 'skugga', maintenance: 'latt',
     growth: { germinateDays: [14, 21], harvestDays: [70, 90] },
+    harvestMode: 'continuous',
+    careSteps: [
+      { id: 'godsla', text: 'Gödsla lätt', fromDay: 45, toDay: 135, everyDays: 30 }
+    ],
     family: 'flockblommig', feederType: 'light',
     perioder: [
       { cls: 'så', label: 'Så' }, { cls: 'vårda-skörda', label: 'Vårda + skörda' },
@@ -686,6 +843,8 @@ const CROPS = {
     name: 'Dill', sub: 'Aromatisk · C-vitamin · Antioxidanter',
     zone: 'valfri', maintenance: 'latt', effectRadius: 2,
     growth: { germinateDays: [10, 14], harvestDays: [40, 55] },
+    harvestMode: 'continuous',
+    careSteps: [],
     family: 'flockblommig', feederType: 'light',
     perioder: [
       { cls: 'så', label: 'Så' }, { cls: 'så-skörda', label: 'Så + skörda' },
@@ -709,7 +868,12 @@ const CROPS = {
   artor: {
     name: 'Gröna ärtor', sub: 'Protein · Fibrer · C-vitamin · B-vitamin',
     zone: 'skugga', maintenance: 'medel',
-    growth: { germinateDays: [8, 12], harvestDays: [60, 75] },
+    growth: { germinateDays: [8, 12], harvestDays: [70, 90] },
+    harvestMode: 'continuous',
+    careSteps: [
+      { id: 'stod', text: 'Sätt upp nät eller pinnar som plantorna kan klättra på', fromDay: 0, toDay: 14 },
+      { id: 'radjur', text: 'Sätt nät eller en låg bur runt plantorna om rådjur kommer åt dem', fromDay: 10, toDay: 20 }
+    ],
     family: 'baljvaxt', feederType: 'builder',
     perioder: [
       { cls: 'så', label: 'Så' }, { cls: 'vårda', label: 'Vårda' },
@@ -733,6 +897,12 @@ const CROPS = {
     name: 'Rabarber', sub: 'Perenn · Fibrer · C-vitamin · Kalium',
     zone: 'valfri', maintenance: 'latt',
     growth: { harvestDays: [365, 730] },
+    harvestMode: 'continuous',
+    careSteps: [
+      { id: 'blomstjalk', text: 'Klipp bort blomstjälkar vid basen', fromDay: 30, everyDays: 365 },
+      { id: 'godsla', text: 'Gödsla rejält med kompost eller väl förmultnad gödsel', fromDay: 350, everyDays: 365 },
+      { id: 'sluta', text: 'Sluta skörda så att plantan hinner återhämta sig', fromDay: 425, everyDays: 365 }
+    ],
     family: 'syravaxt', feederType: 'heavy',
     perioder: [
       { cls: 'skörda', label: 'Skörda (etablerad)' }, { cls: 'skörda', label: 'Skörda (sista)' },
@@ -756,6 +926,12 @@ const CROPS = {
     name: 'Brysselkål', sub: 'Näringstät · C-vitamin · K-vitamin · Fibrer',
     zone: 'sol', maintenance: 'medel',
     growth: { harvestDays: [140, 160] },
+    harvestMode: 'continuous',
+    careSteps: [
+      { id: 'nat', text: 'Sätt insektsnät över plantorna och täta mot marken', fromDay: 0, toDay: 2 },
+      { id: 'godsla', text: 'Gödsla', fromDay: 30, toDay: 90, everyDays: 30 },
+      { id: 'toppa', text: 'Knip bort toppskottet (frivilligt)', fromDay: 90, toDay: 108 }
+    ],
     family: 'kal', feederType: 'heavy',
     perioder: [
       { cls: 'så', label: 'Så inne / plantera' }, { cls: 'plantera', label: 'Plantera ut' },
@@ -779,10 +955,16 @@ const CROPS = {
     name: 'Blomkål', sub: 'C-vitamin · K-vitamin · Fibrer',
     zone: 'sol', maintenance: 'krav',
     growth: { harvestDays: [70, 90] },
+    harvestMode: 'once',
+    careSteps: [
+      { id: 'nat', text: 'Sätt insektsnät över plantorna och täta mot marken', fromDay: 0, toDay: 2 },
+      { id: 'godsla', text: 'Gödsla', fromDay: 14, toDay: 70, everyDays: 14 },
+      { id: 'skugga', text: 'Vik några yttre blad över huvudet när det är stort som en golfboll', fromDay: 50, toDay: 75 }
+    ],
     family: 'kal', feederType: 'heavy',
     perioder: [
       { cls: 'så', label: 'Så inne / plantera' }, { cls: 'plantera', label: 'Plantera ut' },
-      { cls: 'vårda', label: 'Vårda' }, { cls: 'vårda', label: 'Vårda' },
+      { cls: 'vårda', label: 'Vårda' }, { cls: 'vårda-skörda', label: 'Vårda + skörda' },
       { cls: 'skörda', label: 'Skörda' }, { cls: 'vila', label: 'Vila' }
     ],
     plantering: { titel: 'Så inne eller köp planta', text: 'Så inomhus i april eller köp planta, plantera ut i juni med 50 cm mellanrum. Mer krävande än vitkål - vill ha jämn tillväxt utan avbrott hela säsongen.' },
@@ -802,7 +984,12 @@ const CROPS = {
   sellerirot: {
     name: 'Sellerirot', sub: 'Fibrer · K-vitamin · Kalium',
     zone: 'sol', maintenance: 'medel',
-    growth: { germinateDays: [14, 21], harvestDays: [150, 180] },
+    growth: { harvestDays: [105, 150] },
+    harvestMode: 'once',
+    careSteps: [
+      { id: 'godsla', text: 'Gödsla', fromDay: 30, toDay: 90, everyDays: 30 },
+      { id: 'blad', text: 'Ta bort yttre, gamla blad så att knölen får ljus och luft', fromDay: 60, toDay: 102, everyDays: 21 }
+    ],
     family: 'flockblommig', feederType: 'heavy',
     perioder: [
       { cls: 'plantera', label: 'Plantera ut' }, { cls: 'vårda', label: 'Vårda' },
@@ -828,7 +1015,12 @@ const CROPS = {
   kalrot: {
     name: 'Kålrot', sub: 'Mycket bra lagring · C-vitamin · Fibrer · Kalium',
     zone: 'sol', maintenance: 'medel',
-    growth: { germinateDays: [5, 10], harvestDays: [90, 130] },
+    growth: { germinateDays: [5, 10], harvestDays: [100, 145] },
+    harvestMode: 'once',
+    careSteps: [
+      { id: 'nat', text: 'Täck sådden med insektsnät eller fiberduk och täta mot marken', fromDay: 0, toDay: 2 },
+      { id: 'gallra', text: 'Gallra till 15–20 cm när plantorna har 3–4 blad', fromDay: 20, toDay: 32 }
+    ],
     family: 'kal', feederType: 'heavy',
     perioder: [
       { cls: 'så', label: 'Så (maj)' }, { cls: 'så', label: 'Så' },
@@ -855,6 +1047,11 @@ const CROPS = {
     name: 'Majrova', sub: 'Snabbväxande · C-vitamin · Fibrer · Låg kalori',
     zone: 'valfri', maintenance: 'latt',
     growth: { germinateDays: [4, 10], harvestDays: [45, 65] },
+    harvestMode: 'once',
+    careSteps: [
+      { id: 'nat', text: 'Täck sådden med insektsnät eller fiberduk och täta mot marken', fromDay: 0, toDay: 2 },
+      { id: 'gallra', text: 'Gallra till 8–10 cm mellan plantorna', fromDay: 12, toDay: 20 }
+    ],
     family: 'kal', feederType: 'light',
     perioder: [
       { cls: 'så', label: 'Så' }, { cls: 'så-skörda', label: 'Så + skörda' },
@@ -879,7 +1076,14 @@ const CROPS = {
   svartrot: {
     name: 'Svartrot', sub: 'Fibrer (inulin) · Kalium · Järn · Övervintrar i jorden',
     zone: 'sol', maintenance: 'latt',
-    growth: { germinateDays: [10, 21], harvestDays: [150, 210] },
+    growth: { germinateDays: [10, 21], harvestDays: [150, 320] },
+    harvestMode: 'once',
+    careSteps: [
+      { id: 'markera', text: 'Märk ut raderna, plantorna kommer långsamt och liknar gräs', fromDay: 0, toDay: 2 },
+      { id: 'rensa', text: 'Rensa ogräs noga längs raderna', fromDay: 21, toDay: 56, everyDays: 14 },
+      { id: 'gallra', text: 'Gallra till 8–10 cm mellan plantorna', fromDay: 28, toDay: 42 },
+      { id: 'tacka', text: 'Täck med 10–20 cm löv eller halm om rötterna ska stå kvar över vintern', fromDay: 185, toDay: 205 }
+    ],
     family: 'korgblommig', feederType: 'light',
     perioder: [
       { cls: 'så', label: 'Så (tidigt)' }, { cls: 'vårda', label: 'Vårda' },
@@ -905,7 +1109,14 @@ const CROPS = {
   haverrot: {
     name: 'Haverrot', sub: 'Fibrer (inulin) · Kalium · Mild smak',
     zone: 'sol', maintenance: 'latt',
-    growth: { germinateDays: [10, 21], harvestDays: [140, 200] },
+    growth: { germinateDays: [10, 21], harvestDays: [140, 320] },
+    harvestMode: 'once',
+    careSteps: [
+      { id: 'markera', text: 'Märk ut raderna, de smala bladen liknar gräs', fromDay: 0, toDay: 2 },
+      { id: 'rensa', text: 'Rensa ogräs noga längs raderna', fromDay: 21, toDay: 56, everyDays: 14 },
+      { id: 'gallra', text: 'Gallra till 10 cm mellan plantorna', fromDay: 28, toDay: 42 },
+      { id: 'tacka', text: 'Täck med 10–20 cm löv eller halm om rötterna ska stå kvar över vintern', fromDay: 185, toDay: 205 }
+    ],
     family: 'korgblommig', feederType: 'light',
     perioder: [
       { cls: 'så', label: 'Så (tidigt)' }, { cls: 'vårda', label: 'Vårda' },
@@ -931,7 +1142,14 @@ const CROPS = {
   rotpersilja: {
     name: 'Rotpersilja', sub: 'C-vitamin · K-vitamin · Fibrer · Kalium',
     zone: 'sol', maintenance: 'latt',
-    growth: { germinateDays: [14, 28], harvestDays: [120, 170] },
+    growth: { germinateDays: [14, 28], harvestDays: [140, 320] },
+    harvestMode: 'once',
+    careSteps: [
+      { id: 'nat', text: 'Täck sådden med fiberduk eller finmaskigt insektsnät och täta mot marken', fromDay: 0, toDay: 2 },
+      { id: 'rensa', text: 'Rensa ogräs längs raderna', fromDay: 21, toDay: 56, everyDays: 14 },
+      { id: 'gallra', text: 'Gallra till 5–8 cm mellan plantorna', fromDay: 35, toDay: 49 },
+      { id: 'tacka', text: 'Täck med löv eller halm om rötterna ska stå kvar över vintern', fromDay: 185, toDay: 205 }
+    ],
     family: 'flockblommig', feederType: 'light',
     perioder: [
       { cls: 'så', label: 'Så (tidigt)' }, { cls: 'vårda', label: 'Vårda' },
@@ -957,6 +1175,11 @@ const CROPS = {
     name: 'Pepparrot', sub: 'Perenn · C-vitamin · Senapsoljor · Sprider sig',
     zone: 'valfri', maintenance: 'latt',
     growth: { harvestDays: [160, 540] },
+    harvestMode: 'continuous',
+    careSteps: [
+      { id: 'sidorotter', text: 'Gräv fram rotens övre del, gnid bort små sidorötter och täck igen (frivilligt)', fromDay: 75, everyDays: 365 },
+      { id: 'godsla', text: 'Ge kompost eller väl förmultnad gödsel', fromDay: 350, everyDays: 365 }
+    ],
     family: 'kal', feederType: 'heavy',
     perioder: [
       { cls: 'plantera', label: 'Plantera rotbit' }, { cls: 'vårda', label: 'Vårda' },
@@ -981,6 +1204,12 @@ const CROPS = {
     name: 'Kålrabbi', sub: 'C-vitamin · Fibrer · Kalium · Låg kalori',
     zone: 'sol', maintenance: 'latt',
     growth: { germinateDays: [5, 10], harvestDays: [55, 85] },
+    harvestMode: 'once',
+    careSteps: [
+      { id: 'nat', text: 'Sätt insektsnät över raden och täta mot marken', fromDay: 0, toDay: 2 },
+      { id: 'gallra', text: 'Gallra till 15–20 cm mellan plantorna', fromDay: 14, toDay: 24 },
+      { id: 'godsla', text: 'Ge lite extra näring om bladen är ljusa', fromDay: 28, toDay: 35 }
+    ],
     family: 'kal', feederType: 'light',
     perioder: [
       { cls: 'så', label: 'Så inne / ute i maj' }, { cls: 'så', label: 'Så' },
@@ -1007,6 +1236,11 @@ const CROPS = {
     name: 'Salladslök', sub: 'K-vitamin · C-vitamin · Folat · Låg kalori',
     zone: 'valfri', maintenance: 'latt',
     growth: { germinateDays: [10, 20], harvestDays: [60, 90] },
+    harvestMode: 'continuous',
+    careSteps: [
+      { id: 'rensa', text: 'Rensa ogräs längs raderna', fromDay: 14, toDay: 42, everyDays: 7 },
+      { id: 'kupa', text: 'Kupa lite jord längs raden för längre vita skaft (frivilligt)', fromDay: 45, toDay: 60 }
+    ],
     family: 'lok', feederType: 'light',
     perioder: [
       { cls: 'så', label: 'Så' }, { cls: 'så-skörda', label: 'Så + skörda' },
@@ -1032,6 +1266,12 @@ const CROPS = {
     name: 'Buskböna (brytböna)', sub: 'Fibrer · Folat · Protein · K-vitamin',
     zone: 'sol', maintenance: 'latt',
     growth: { germinateDays: [7, 14], harvestDays: [55, 75] },
+    harvestMode: 'continuous',
+    careSteps: [
+      { id: 'radjur', text: 'Sätt nät eller en låg bur runt plantorna om rådjur kommer åt dem', fromDay: 8, toDay: 18 },
+      { id: 'duk', text: 'Täck med fiberduk vid risk för nattfrost', fromDay: 8, toDay: 21 },
+      { id: 'kupa', text: 'Kupa lite jord runt stjälkarna', fromDay: 25, toDay: 40 }
+    ],
     family: 'baljvaxt', feederType: 'builder',
     perioder: [
       { cls: 'så', label: 'Så (sent i maj)' }, { cls: 'så', label: 'Så' },
@@ -1058,6 +1298,11 @@ const CROPS = {
     name: 'Broccoli', sub: 'Näringstät · C-vitamin · K-vitamin · Folat',
     zone: 'sol', maintenance: 'medel',
     growth: { harvestDays: [60, 85] },
+    harvestMode: 'continuous',
+    careSteps: [
+      { id: 'nat', text: 'Sätt insektsnät över plantorna och täta mot marken', fromDay: 0, toDay: 2 },
+      { id: 'godsla', text: 'Gödsla', fromDay: 21, toDay: 49, everyDays: 21 }
+    ],
     family: 'kal', feederType: 'heavy',
     perioder: [
       { cls: 'så', label: 'Så inne / plantera' }, { cls: 'plantera', label: 'Plantera ut' },

@@ -27,10 +27,35 @@ const ALLOWED = {
   zone: ['sol', 'skugga', 'valfri'],
   maintenance: ['latt', 'medel', 'krav'],
   feederType: ['heavy', 'light', 'builder'],
-  family: FAMILIES
+  family: FAMILIES,
+  harvestMode: ['continuous', 'once']
 };
+const CALENDAR_KINDS = ['beskara', 'plantera', 'godsla', 'skydda', 'skorda', 'ovrigt'];
 // Finns i berries.js men får användas som kompanjon bland grödorna.
 const COMPANION_EXCEPTIONS = ['jordgubbar'];
+
+// Överensstämmelse mellan growth och perioder (B19.6).
+// Startdatum är mitten av grödans första period med cls 'plantera', annars 'så'/'så-skörda'.
+// 'plantera' går före eftersom dagarna räknas från utplanteringen när en gröda förodlas inne.
+// Regel 1: varje period som skördefönstret (start + harvestDays) berör ska vara en skördeperiod.
+//   För fönster som slutar ett år eller mer efter planteringen (fleråriga: rabarber, pepparrot)
+//   prövas bara fönstrets första och sista dag, annars skulle hela året behöva vara skörd.
+// Regel 2: den första skördeperioden får inte ta slut före den tidigaste möjliga skördedagen
+//   (periodens första dag, eller datumet i PLANT_DATE, + harvestDays[0]). Den prövas inte när
+//   första skörden kommer efter ett år eller mer, för då visar perioder en etablerad planta.
+const HARVEST_CLS = ['skörda', 'så-skörda', 'vårda-skörda'];
+const PERIOD_NAMES = ['apr–maj', 'jun', 'jul', 'aug', 'sep–okt', 'nov–mar'];
+const PERIOD_START = [[3, 1], [5, 1], [6, 1], [7, 1], [8, 1], [10, 1]]; // [månad från 0, dag]
+// Undantag: grödor vars planteringstext anger ett smalare fönster än perioden, eller som saknar såperiod.
+const PLANT_DATE = {
+  kalrot: [4, 25],     // sås mitten av maj till midsommar
+  kalrabbi: [4, 20],   // sås ute från mitten av maj, förodlade plantor sätts ut då
+  buskbona: [4, 28],   // sås från sista veckan i maj
+  sellerirot: [5, 1],  // planteras ut i slutet av maj eller i juni
+  rabarber: [4, 1]     // planteras på våren, perioder visar en etablerad planta
+};
+const DAY = 86400000;
+const YEAR = 2025; // Startår för beräkningen. Varken 2025 eller 2026 är skottår.
 
 let errorCount = 0;
 function error(id, msg) {
@@ -77,13 +102,98 @@ function checkCompanions(id, c) {
   }
 }
 
-function checkCrop(id, c) {
+function checkCareSteps(id, steps) {
+  if (!Array.isArray(steps)) {
+    error(id, 'careSteps ska vara en lista (tom om inget behövs)');
+    return;
+  }
+  const seen = new Set();
+  steps.forEach((s, i) => {
+    const at = `careSteps[${i}]`;
+    if (typeof s?.id !== 'string' || !/^[a-z][a-z0-9-]*$/.test(s.id)) error(id, `${at}.id ska vara en kort nyckel med a–z, är ${JSON.stringify(s?.id)}`);
+    else if (seen.has(s.id)) error(id, `${at}.id "${s.id}" finns redan`);
+    seen.add(s?.id);
+    checkText(id, `${at}.text`, s?.text);
+    if (!Number.isInteger(s?.fromDay) || s.fromDay < 0) error(id, `${at}.fromDay ska vara ett heltal ≥ 0, är ${JSON.stringify(s?.fromDay)}`);
+    if (s?.toDay !== undefined && !(Number.isInteger(s.toDay) && s.fromDay <= s.toDay)) error(id, `${at}.toDay ska vara ett heltal ≥ fromDay, är ${JSON.stringify(s.toDay)}`);
+    if (s?.everyDays !== undefined && !(Number.isInteger(s.everyDays) && s.everyDays > 0)) error(id, `${at}.everyDays ska vara ett heltal > 0, är ${JSON.stringify(s.everyDays)}`);
+    if (s?.toDay === undefined && s?.everyDays === undefined) error(id, `${at} behöver toDay eller everyDays`);
+  });
+}
+
+function isMonthDay(value) {
+  const m = typeof value === 'string' && value.match(/^(\d\d)-(\d\d)$/);
+  if (!m) return false;
+  const d = new Date(Date.UTC(YEAR, m[1] - 1, +m[2]));
+  return d.getUTCMonth() === m[1] - 1 && d.getUTCDate() === +m[2];
+}
+
+function checkCalendar(id, list) {
+  if (!Array.isArray(list) || !list.length) {
+    error(id, 'calendar saknas eller är tom');
+    return;
+  }
+  list.forEach((e, i) => {
+    ['from', 'to'].forEach(key => {
+      if (!isMonthDay(e?.[key])) error(id, `calendar[${i}].${key} ska vara ett datum 'MM-DD', är ${JSON.stringify(e?.[key])}`);
+    });
+    if (!CALENDAR_KINDS.includes(e?.kind)) error(id, `calendar[${i}].kind har otillåtet värde ${JSON.stringify(e?.kind)}`);
+    checkText(id, `calendar[${i}].text`, e?.text);
+  });
+}
+
+const periodStart = n => Date.UTC(YEAR + Math.floor(n / 6), ...PERIOD_START[n % 6]);
+// Löpande periodnummer: 0–5 första året från april, 6–11 nästa år och så vidare.
+function periodNumber(time) {
+  let n = 0;
+  while (periodStart(n + 1) <= time) n++;
+  return n;
+}
+const dateText = time => new Date(time).toISOString().slice(5, 10);
+
+function checkGrowthPeriods(id, c) {
+  const isHarvest = n => HARVEST_CLS.includes(c.perioder[n % 6].cls);
+  const [min, max] = c.growth.harvestDays;
+  let start, earliest;
+  if (Object.hasOwn(PLANT_DATE, id)) {
+    start = earliest = Date.UTC(YEAR, ...PLANT_DATE[id]);
+  } else {
+    let first = c.perioder.findIndex(p => p.cls === 'plantera');
+    if (first < 0) first = c.perioder.findIndex(p => ['så', 'så-skörda'].includes(p.cls));
+    if (first < 0) {
+      error(id, 'perioder har ingen så- eller planteringsperiod, och grödan saknas i PLANT_DATE');
+      return;
+    }
+    earliest = periodStart(first);
+    start = earliest + Math.floor((periodStart(first + 1) - earliest) / DAY / 2) * DAY;
+  }
+
+  const from = start + min * DAY;
+  const to = start + max * DAY;
+  let touched = [];
+  for (let n = periodNumber(from); n <= periodNumber(to); n++) touched.push(n);
+  if (max >= 365) touched = [...new Set([touched[0], touched[touched.length - 1]])];
+  touched.filter(n => !isHarvest(n)).forEach(n => {
+    error(id, `growth ger skörd ${dateText(from)} till ${dateText(to)} vid start ${dateText(start)}, men perioden ${PERIOD_NAMES[n % 6]} är "${c.perioder[n % 6].cls}"`);
+  });
+
+  if (min >= 365) return;
+  const startNumber = periodNumber(start);
+  const firstHarvest = [0, 1, 2, 3, 4, 5].map(i => startNumber + i).find(isHarvest);
+  if (firstHarvest === undefined) error(id, 'perioder har ingen skördeperiod');
+  else if (periodStart(firstHarvest + 1) <= earliest + min * DAY) {
+    error(id, `skörd anges från ${PERIOD_NAMES[firstHarvest % 6]}, men tidigaste möjliga skördedag är ${dateText(earliest + min * DAY)}`);
+  }
+}
+
+function checkCrop(id, c) { // KARTA:kontroll-grodor
   ['name', 'sub', 'skörd', 'tips', 'vattning'].forEach(field => checkText(id, field, c[field]));
 
   Object.entries(ALLOWED).forEach(([field, values]) => {
     if (!values.includes(c[field])) error(id, `${field} har otillåtet värde ${JSON.stringify(c[field])}`);
   });
 
+  const before = errorCount;
   checkRange(id, 'growth.harvestDays', c.growth?.harvestDays);
   if (c.growth?.germinateDays !== undefined) checkRange(id, 'growth.germinateDays', c.growth.germinateDays);
 
@@ -95,6 +205,10 @@ function checkCrop(id, c) {
       checkText(id, `perioder[${i}].label`, p?.label);
     });
   }
+
+  // Kräver giltiga growth och perioder, så hoppa över den om något ovan redan är fel.
+  if (errorCount === before) checkGrowthPeriods(id, c);
+  checkCareSteps(id, c.careSteps);
 
   checkText(id, 'plantering.titel', c.plantering?.titel);
   checkText(id, 'plantering.text', c.plantering?.text);
@@ -115,6 +229,7 @@ Object.entries(CROPS).forEach(([id, c]) => checkCrop(id, c));
 [['bärbuske', BERRIES], ['fruktträd', FRUIT_TREES]].forEach(([kind, bank]) => {
   Object.entries(bank).forEach(([id, entry]) => {
     checkText(`${kind} ${id}`, 'vattning', entry.vattning);
+    checkCalendar(`${kind} ${id}`, entry.calendar);
     checkProblems(`${kind} ${id}`, entry.problem);
   });
 });
