@@ -1,0 +1,76 @@
+/* Bottom sheet, used by js/sheet.js. Set --sheet-bottom-offset on :root to the height of a fixed tab bar and
+   non-modal sheets sit above it. Non-modal sheets have z-index 40 and up, below the tab bar (50); modal sheets
+   and everything opened on top of them have 200 and up. */
+
+.sheet-layer {
+  --sheet-bottom: 0px;
+  --sheet-safe-top: env(safe-area-inset-top, 0px);
+  --sheet-safe: max(0px, calc(env(safe-area-inset-bottom, 0px) - var(--sheet-bottom)));
+  position: fixed; inset: 0; box-sizing: border-box; pointer-events: none;
+  /* Read by the script as computed values; the children are absolutely positioned and unaffected. */
+  padding: var(--sheet-safe-top) 0 var(--sheet-safe);
+  font-family: 'Inter', system-ui, -apple-system, sans-serif; font-size: 16px; line-height: 1.5;
+  color: var(--ink, #1C1C1A); text-align: left; -webkit-tap-highlight-color: transparent;
+}
+.sheet-nonmodal { --sheet-bottom: var(--sheet-bottom-offset, 0px); }
+.sheet-kb { --sheet-safe: 0px; }
+
+.sheet-backdrop {
+  position: absolute; inset: 0; background: rgba(28, 20, 10, .5); opacity: 0;
+  touch-action: none; transition: opacity .22s;
+}
+.sheet-over > .sheet-backdrop { background: rgba(28, 20, 10, .32); }
+.sheet-in > .sheet-backdrop { opacity: 1; pointer-events: auto; }
+
+.sheet-panel {
+  position: absolute; left: 0; right: 0; bottom: var(--sheet-bottom); box-sizing: border-box;
+  width: 100%; max-width: 560px; max-height: 90%; margin: 0 auto;
+  display: flex; flex-direction: column;
+  background: var(--paper, #F7F4EF); border-radius: 20px 20px 0 0;
+  box-shadow: 0 -4px 24px rgba(28, 20, 10, .22);
+  transform: translateY(calc(100% + var(--sheet-bottom) + 30px)); visibility: hidden;
+  transition: transform .26s cubic-bezier(.2, .8, .3, 1), height .26s cubic-bezier(.2, .8, .3, 1), visibility 0s .26s;
+}
+.sheet-in > .sheet-panel { transform: none; visibility: visible; pointer-events: auto; transition-delay: 0s; }
+.sheet-in > .sheet-panel.sheet-dodge { transform: translateY(calc(100% + var(--sheet-bottom) + 30px)); pointer-events: none; }
+.sheet-panel:focus { outline: none; }
+.sheet-still > *, .sheet-dragging > * { transition: none !important; }
+
+.sheet-head {
+  flex: none; padding: 0 16px; cursor: grab;
+  touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+.sheet-grab {
+  display: block; box-sizing: border-box; width: 88px; height: 21px; margin: 0 auto; padding: 9px 0 0;
+  border: 0; border-radius: 8px; background: none; cursor: inherit; touch-action: none;
+}
+.sheet-grab::before { content: ''; display: block; width: 42px; height: 5px; margin: 0 auto; border-radius: 3px; background: #BDB4A5; }
+.sheet-row { display: flex; align-items: center; gap: 10px; min-height: 44px; padding-bottom: 10px; }
+.sheet-title { flex: 1; min-width: 0; }
+.sheet-h {
+  margin: 0; padding: 0; overflow-wrap: break-word;
+  font: 400 25px/1.2 'DM Serif Display', Georgia, serif; color: var(--soil, #3B2F1E);
+}
+.sheet-close {
+  flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: 0 -6px 0 0; padding: 0;
+  border: 0; border-radius: 50%; background: none; color: var(--soil, #3B2F1E); cursor: pointer; touch-action: none;
+}
+.sheet-close:active { background: var(--rest, #D6CFC4); }
+.sheet-close svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.sheet-grab:focus-visible, .sheet-close:focus-visible { outline: 3px solid var(--sprout, #7BAF5A); outline-offset: 0; }
+
+.sheet-body {
+  flex: 1 1 auto; min-height: 0; padding: 0 16px; box-sizing: border-box; position: relative;
+  overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain; touch-action: pan-x pan-y;
+}
+/* The bottom space is an element of its own, because padding would lift a sticky footer. */
+.sheet-body::after { content: ''; display: block; height: calc(24px + var(--sheet-safe)); }
+.sheet-body:has(.sheet-foot)::after { display: none; }
+
+.sheet-sticky { position: sticky; top: 0; z-index: 2; margin: 0 -16px; padding: 0 16px 10px; background: var(--paper, #F7F4EF); border-bottom: 1px solid var(--border, #DDD8D0); }
+.sheet-foot { position: sticky; bottom: 0; z-index: 2; margin: 16px -16px 0; padding: 12px 16px calc(14px + var(--sheet-safe)); background: var(--paper, #F7F4EF); border-top: 1px solid var(--border, #DDD8D0); }
+
+html.sheet-locked, html.sheet-locked body { overflow: hidden; }
+
+@media (prefers-reduced-motion: reduce) { .sheet-panel, .sheet-backdrop { transition: none !important; } }

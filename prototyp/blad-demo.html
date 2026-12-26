@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Blad – demo och test</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../css/sheet.css">
+<style>
+:root {
+  --soil: #3B2F1E; --moss: #4A6741; --sprout: #7BAF5A; --rest: #D6CFC4; --paper: #F7F4EF; --ink: #1C1C1A; --muted: #665F56; --border: #DDD8D0;
+  --tabs: calc(56px + env(safe-area-inset-bottom, 0px));
+  --sheet-bottom-offset: var(--tabs);
+}
+* { box-sizing: border-box; }
+body { margin: 0; padding: 0 16px calc(var(--tabs) + 24px); font: 400 16px/1.5 'Inter', system-ui, sans-serif; color: var(--ink); background: var(--paper); }
+h1, h3 { font-family: 'DM Serif Display', Georgia, serif; font-weight: 400; color: var(--soil); line-height: 1.2; }
+h1 { font-size: 28px; margin: 20px 0 12px; } h3 { font-size: 20px; margin: 20px 0 6px; }
+p { margin: 0 0 12px; } button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--sprout); outline-offset: 1px; }
+.btn { min-height: 46px; padding: 0 18px; border-radius: 12px; border: 1px solid #BFB7A9; background: #fff; color: var(--soil); font-weight: 600; }
+.btn.prim { background: var(--moss); border-color: var(--moss); color: #fff; }
+.stack { display: grid; gap: 10px; margin-bottom: 24px; } .btnrow { display: flex; gap: 10px; } .btnrow .btn { flex: 1; }
+.card { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin-bottom: 10px; }
+.chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; } .chip { height: 44px; padding: 0 15px; border-radius: 22px; border: 1px solid #C9C1B4; background: #fff; font-size: 15px; font-weight: 500; }
+.chip[aria-pressed=true] { background: var(--moss); border-color: var(--moss); color: #fff; }
+.sub { font-size: 15px; font-weight: 600; color: var(--muted); margin: 0 0 8px; }
+.field { display: block; font-size: 15px; color: var(--muted); margin-bottom: 14px; } .field input { display: block; width: 100%; height: 46px; margin-top: 4px; padding: 0 12px; font-size: 16px; color: var(--ink); border: 1px solid #CFC8BC; border-radius: 11px; background: #fff; }
+.tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; height: var(--tabs); padding-bottom: env(safe-area-inset-bottom, 0px); display: flex; align-items: center; background: #fff; border-top: 1px solid var(--border); }
+.tabbar span { flex: 1; text-align: center; font-size: 15px; color: var(--muted); }
+#log { font-size: 15px; color: var(--muted); }
+#res { list-style: none; margin: 0 0 24px; padding: 0; font-size: 15px; line-height: 1.35; } #res li { padding: 3px 0; border-top: 1px solid var(--border); }
+#res b { display: inline-block; width: 46px; color: #2F6B22; } #res .fail b { color: #B3261E; } #sum { font-weight: 600; }
+</style>
+</head>
+<body>
+<h1>Blad</h1>
+<div id="test" hidden><p id="sum">Testar …</p><ul id="res"></ul></div>
+<div class="stack" id="menu">
+  <button class="btn" onclick="demo.innehall()">Blad efter innehåll</button>
+  <button class="btn" onclick="demo.lagen()">Tre lägen över sidan</button>
+  <button class="btn" onclick="demo.hog()">Fullhögt blad med lång text</button>
+  <button class="btn" onclick="demo.falt()">Blad med skrivfält</button>
+  <button class="btn" onclick="demo.staplat()">Blad ovanpå blad</button>
+</div>
+<p id="log">Händelser visas här.</p>
+<div id="fill"></div>
+<nav class="tabbar"><span>Idag</span><span>Tomt</span><span>Grödor</span><span>Dagbok</span></nav>
+
+<script src="../js/sheet.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const log = t => { $('log').textContent = t; };
+const cards = (n, name) => Array.from({ length: n }, (_, i) => `<div class="card"><strong>${name} ${i + 1}</strong><br>Exempeltext för att fylla ut innehållet.</div>`).join('');
+$('fill').innerHTML = cards(30, 'Rad');
+
+const CROP = `<div class="sheet-sticky chips" style="margin-bottom:0"><button class="chip" aria-pressed="true">Översikt</button><button class="chip">Skötsel</button><button class="chip">Skydd</button></div>
+  <h3>Översikt</h3>${'<p>Rädisor sås direkt på växtplatsen från april och skördas efter tre till fem veckor. Jorden ska hållas jämnt fuktig, annars blir rötterna träiga och starka i smaken.</p>'.repeat(14)}<p id="slut">Slut på texten.</p>`;
+
+const demo = {
+  innehall: () => Sheet.open({
+    title: 'Filter', id: 'filter', onClose: r => log('Stängt: ' + r),
+    content: `<p class="sub">Läge</p><div class="chips"><button class="chip" aria-pressed="true">Alla</button><button class="chip">Sol</button><button class="chip">Skugga</button></div>
+      <p class="sub">Skötsel</p><div class="chips"><button class="chip" aria-pressed="true">Alla</button><button class="chip">Lättskött</button><button class="chip">Medel</button><button class="chip">Kräver omsorg</button></div>
+      <div class="sheet-foot btnrow"><button class="btn" style="flex:0 1 110px">Rensa</button><button class="btn prim" onclick="Sheet.top().close()">Visa 45 grödor</button></div>`
+  }),
+  lagen: (initial = 'half') => Sheet.open({
+    title: 'Den här veckan', id: 'vecka', snaps: ['peek', 'half', 'full'], initial, modal: false, dismissible: false,
+    content: cards(16, 'Uppgift'), onSnap: (n, h) => log(`Läge ${n}, ${h} px`)
+  }),
+  hog: () => Sheet.open({ title: 'Rädisor', id: 'groda', snaps: ['full'], content: CROP, onClose: r => log('Stängt: ' + r) }),
+  falt: () => Sheet.open({
+    title: 'Ny anteckning', id: 'anteckning',
+    render(body, h) {
+      body.innerHTML = '<label class="field">Gröda<input type="text" value="Rädisor"></label><label class="field">Anteckning<input type="text" id="note" placeholder="Vad hände?"></label><button class="btn prim" style="width:100%">Spara</button>';
+      body.querySelector('.btn').onclick = () => { log('Sparat: ' + body.querySelector('#note').value); h.close(); };
+    }
+  }),
+  staplat() {
+    const box = Sheet.open({ title: 'Solig 3', id: 'lada', content: '<p>1,2 × 1,2 m · Full sol</p><div class="card"><strong>Rädisor</strong><br>Dag 24 av 30</div><button class="btn prim" style="width:100%" onclick="demo.hog()">Visa Rädisor</button>' });
+    return [box, demo.hog()];
+  }
+};
+</script>
+<script>
+// Self-test: open the page with ?test=1.
+if (new URLSearchParams(location.search).get('test')) (async () => {
+  const D = document, root = D.documentElement, wait = ms => new Promise(r => setTimeout(r, ms));
+  const results = [];
+  const ok = (name, cond, extra) => {
+    results.push(!!cond); const li = D.createElement('li'); li.className = cond ? '' : 'fail';
+    li.innerHTML = `<b>${cond ? 'PASS' : 'FAIL'}</b>`; li.append(name + (cond || extra === undefined ? '' : ' [' + extra + ']')); $('res')[cond ? 'append' : 'prepend'](li);
+  };
+  const near = (a, b, t = 2) => Math.abs(a - b) <= t;
+  const rect = h => h.el.getBoundingClientRect(), head = h => h.el.querySelector('.sheet-head'), drop = h => h.el.parentElement.querySelector('.sheet-backdrop');
+  const ptr = (el, type, y, extra) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 7, isPrimary: true, clientX: 195, clientY: y, ...extra }));
+  // Without pauses the release has no speed; with ms the drag becomes a flick.
+  const drag = async (el, y0, y1, ms = 0, last = 'pointerup') => { ptr(el, 'pointerdown', y0); for (let i = 1; i <= 5; i++) { ptr(el, 'pointermove', y0 + (y1 - y0) * i / 5); if (ms) await wait(ms); } ptr(el, last, y1); };
+  const touch = (el, type, y, x = 195) => { const t = new Touch({ identifier: 1, target: el, clientX: x, clientY: y }), e = new TouchEvent(type, { bubbles: true, cancelable: true, touches: type === 'touchend' ? [] : [t], changedTouches: [t] }); el.dispatchEvent(e); return e.defaultPrevented; };
+  const tapBackdrop = h => { drop(h).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); drop(h).click(); };
+  const key = (k, extra) => { const e = new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...extra }); (D.activeElement || D.body).dispatchEvent(e); return e; };
+  const count = () => D.querySelectorAll('.sheet-layer').length;
+  const H = root.clientHeight, TABS = D.querySelector('.tabbar').offsetHeight;
+  $('test').hidden = false; $('log').hidden = $('fill').hidden = true;
+  await D.fonts.ready;
+  try {
+    // Open and close
+    const from = $('menu').firstElementChild; from.focus();
+    let closed = [], h = Sheet.open({ title: 'Ett & två', content: '<p id="c1">Hej</p><button>A</button>', onClose: r => closed.push(r) }); Sheet.settle();
+    ok('Öppnar ett blad med titel och innehåll', h.isOpen() && Sheet.top() === h && h.el.querySelector('h2').textContent === 'Ett & två' && h.body.querySelector('#c1'));
+    ok('Bladet följer innehållets höjd och står i nederkant', near(rect(h).bottom, H) && h.height() < H * .5 && near(h.height(), rect(h).height), h.height());
+    ok('role, aria-modal och namn', h.el.getAttribute('role') === 'dialog' && h.el.getAttribute('aria-modal') === 'true' && D.getElementById(h.el.getAttribute('aria-labelledby')).textContent === 'Ett & två');
+    const x = h.el.querySelector('.sheet-close'); ok('Stängknappen har namn och är minst 44 px', x.getAttribute('aria-label') === 'Stäng' && x.offsetWidth >= 44 && x.offsetHeight >= 44);
+    ok('Fokus flyttas in i bladet', h.el.contains(D.activeElement));
+    const btn = h.body.querySelector('button'); btn.focus(); key('Tab'); ok('Tabb stannar i bladet', D.activeElement === x);
+    key('Tab', { shiftKey: true }); ok('Skift+Tabb går till sista knappen', D.activeElement === btn);
+    h.setTitle('Ny'); h.setContent('<p>Ny text</p>'); ok('setTitle och setContent', h.el.querySelector('h2').textContent === 'Ny' && h.body.textContent === 'Ny text');
+    const name = D.createElement('input'); h.setTitle(name); ok('Titeln kan vara ett element', head(h).contains(name) && h.el.getAttribute('aria-label') === 'Panel');
+    x.click(); ok('Stängknappen stänger, onClose en gång', !h.isOpen() && closed.join() === 'button' && h.height() === 0 && Sheet.top() === null);
+    ok('Fokus återgår till knappen som öppnade', D.activeElement === from);
+    h.close(); ok('Andra anropet av close gör inget', closed.length === 1);
+    await wait(400); ok('Elementet tas bort efter animationen', count() === 0, count());
+    h = Sheet.open({ content: cards(40, 'Rad') }); Sheet.settle(); ok('Långt innehåll begränsas till cirka 90 %', near(h.height(), H * .9, 3) && h.body.scrollHeight > h.body.clientHeight, h.height()); h.close(); Sheet.settle();
+    let runs = 0; h = Sheet.open({ render(b, me) { runs++; b.textContent = 'Körning ' + runs + (me ? '' : '!'); } }); h.setContent(); ok('render körs vid öppning och vid setContent()', h.body.textContent === 'Körning 2'); h.close(); Sheet.settle();
+
+    // Snaps through the API
+    let snaps = [], reasons = [];
+    h = Sheet.open({ title: 'Lägen', snaps: ['peek', 'half', 'full'], modal: false, content: cards(20, 'Rad'), onSnap: (n, px) => snaps.push([n, px]), onClose: r => reasons.push(r) }); Sheet.settle();
+    const peek = h.height(); ok('Startar i första läget, höjd som huvudet', h.snap() === 'peek' && near(peek, head(h).offsetHeight), peek);
+    ok('Står ovanför flikraden', near(rect(h).bottom, H - TABS), rect(h).bottom);
+    h.setSnap('half'); const half = h.height(); ok('height() ger målhöjden direkt under animationen', near(half, (H - TABS) * .52) && near(rect(h).height, peek, 12), half);
+    Sheet.settle(); ok('Halva läget nås', near(rect(h).height, half));
+    h.setSnap('full'); Sheet.settle(); const full = h.height(); ok('Fulla läget nås', near(full, H - TABS - 20) && near(rect(h).height, full), full);
+    ok('onSnap får läge och höjd', JSON.stringify(snaps) === JSON.stringify([['half', half], ['full', full]]), JSON.stringify(snaps));
+    h.setSnap('full'); ok('Samma läge ger inget onSnap', snaps.length === 2);
+    const warn = console.warn; let warned = 0; console.warn = () => warned++; h.setSnap('finns inte'); console.warn = warn; ok('Okänt läge ignoreras med varning', h.snap() === 'full' && warned === 1);
+
+    // Snaps by dragging the handle
+    await drag(head(h), 40, 40 + full - half - 30); ok('Drag nedåt snäpper till halva läget', h.snap() === 'half' && h.height() === half, h.snap()); Sheet.settle();
+    ptr(head(h), 'pointerdown', 300); ptr(head(h), 'pointermove', 240); ok('height() följer fingret under draget', near(h.height(), half + 60) && near(rect(h).height, half + 60), h.height()); ptr(head(h), 'pointercancel', 240); ok('Avbrutet drag går tillbaka', h.snap() === 'half' && h.height() === half); Sheet.settle(); ok('… även på skärmen', near(rect(h).height, half));
+    await drag(head(h), 400, 392); ok('Kort drag ändrar inget läge', h.snap() === 'half'); Sheet.settle();
+    await wait(80); await drag(head(h), 400, 400 - (full - half) * .3, 16); ok('Snabbt svep uppåt går till fulla läget', h.snap() === 'full', h.snap()); Sheet.settle();
+    await wait(80); h.el.querySelector('.sheet-grab').click(); ok('Tryck på handtaget byter läge', h.snap() === 'peek', h.snap()); Sheet.settle();
+    ok('onSnap vid drag och tryck', snaps.slice(2).map(q => q[0]).join() === 'half,full,peek', snaps.slice(2).map(q => q[0]).join());
+    ok('Sidan bakom går att använda', !root.classList.contains('sheet-locked') && D.elementFromPoint(195, 60).closest('.sheet-layer') === null);
+    h.el.classList.add('sheet-dodge'); Sheet.settle(); ok('sheet-dodge gömmer bladet tillfälligt', rect(h).top >= H && h.isOpen()); h.el.classList.remove('sheet-dodge'); Sheet.settle(); ok('… och det kommer tillbaka', near(rect(h).bottom, H - TABS));
+    await drag(head(h), 700, 700 + peek - 4); ok('Drag under lägsta läget stänger', !h.isOpen() && reasons.join() === 'drag', reasons.join()); Sheet.settle();
+    h = Sheet.open({ title: 'Fast', snaps: ['peek', 0.4], initial: 0.4, modal: false, dismissible: false, content: 'x' }); Sheet.settle();
+    ok('Andel av skärmhöjden som läge', near(h.height(), H * .4), h.height()); ok('Ingen stängknapp när bladet inte kan stängas', !h.el.querySelector('.sheet-close'));
+    await drag(head(h), 400, 400 + H); ok('Går inte att dra bort med dismissible: false', h.isOpen() && h.snap() === 'peek'); key('Escape'); ok('… och Escape stänger det inte', h.isOpen()); h.close(); Sheet.settle();
+    h = Sheet.open({ title: 'A', bottomOffset: 100, content: 'x' }); Sheet.settle(); ok('bottomOffset flyttar upp bladet', near(rect(h).bottom, H - 100)); await drag(head(h), 700, 720); ok('Kort drag stänger inte ett innehållsblad', h.isOpen()); await drag(head(h), 700, 830); ok('Långt drag stänger det', !h.isOpen()); Sheet.settle();
+
+    // Touch in the body
+    h = Sheet.open({ title: 'Text', snaps: ['half', 'full'], initial: 'full', content: cards(30, 'Rad') }); Sheet.settle();
+    const p = h.body.querySelector('.card'); h.body.scrollTop = 200; let before = h.height();
+    touch(p, 'touchstart', 300); let stopped = touch(p, 'touchmove', 360); touch(p, 'touchmove', 500); ok('Nedskrollat innehåll: neddrag skrollar, bladet står still', !stopped && h.height() === before && near(rect(h).height, before)); touch(p, 'touchend', 500);
+    h.body.scrollTop = 0; touch(p, 'touchstart', 300); stopped = touch(p, 'touchmove', 240); ok('Överst: uppdrag skrollar, bladet står still', !stopped && near(rect(h).height, before)); touch(p, 'touchend', 240);
+    touch(p, 'touchstart', 200); stopped = touch(p, 'touchmove', 260); const down = Math.round(H * .4); touch(p, 'touchmove', 200 + down); ok('Överst: neddrag flyttar bladet', stopped && near(rect(h).height, before - down), rect(h).height); touch(p, 'touchend', 200 + down); ok('… och snäpper till halva läget', h.snap() === 'half', h.snap()); Sheet.settle();
+    touch(p, 'touchstart', 300, 195); stopped = touch(p, 'touchmove', 305, 260); ok('Sidledes drag flyttar inte bladet', !stopped && h.height() === rect(h).height); touch(p, 'touchend', 305);
+    h.setContent('<p>Kort</p>'); touch(h.body, 'touchstart', 600); ok('Uppdrag i kort innehåll når inte sidan', touch(h.body, 'touchmove', 500)); touch(h.body, 'touchend', 500);
+
+    // Page behind, backdrop, Escape
+    ok('Sidan är låst under ett modalt blad', getComputedStyle(root).overflowY === 'hidden'); touch(drop(h), 'touchstart', 100); ok('Drag på skuggan stoppas', touch(drop(h), 'touchmove', 40)); touch(drop(h), 'touchend', 40);
+    drop(h).click(); ok('Klick utan tryck på skuggan stänger inte', h.isOpen()); tapBackdrop(h); ok('Tryck på skuggan stänger', !h.isOpen()); ok('Låset släpps', getComputedStyle(root).overflowY !== 'hidden'); Sheet.settle();
+    closed = []; h = Sheet.open({ content: 'x', dismissible: false, onClose: r => closed.push(r) }); Sheet.settle(); tapBackdrop(h); key('Escape'); ok('dismissible: false tål skugga och Escape', h.isOpen()); h.close(); ok('… men stängs via API', closed.join() === 'api'); Sheet.settle();
+    h = Sheet.open({ content: 'x', onClose: r => closed.push(r) }); key('Escape'); ok('Escape stänger', !h.isOpen() && closed[1] === 'escape'); Sheet.settle();
+
+    // Stacking
+    const a = Sheet.open({ title: 'A', content: '<button id="ab">Öppna</button>' }); $('ab').focus(); const b = Sheet.open({ title: 'B', snaps: ['full'], content: 'b' }); Sheet.settle();
+    ok('Andra bladet ligger överst', Sheet.top() === b && b.el.contains(D.elementFromPoint(195, H - 40)) && a.isOpen()); ok('Bladet under är spärrat', a.el.parentElement.inert && !b.el.parentElement.inert);
+    key('Escape'); Sheet.settle(); ok('Escape stänger bara det översta', !b.isOpen() && a.isOpen() && Sheet.top() === a && !a.el.parentElement.inert); ok('Fokus går till bladet under', D.activeElement === $('ab')); ok('Sidan är fortfarande låst', root.classList.contains('sheet-locked'));
+    from.focus(); const low = Sheet.open({ title: 'E', content: '<button id="eb">E</button>' }); $('eb').focus(); const up = Sheet.open({ content: 'f' }); low.close(); up.close(); Sheet.settle(); ok('Fokus hittar tillbaka även om bladet under har stängts', D.activeElement === from);
+    const c = Sheet.open({ title: 'C', content: 'c' }); a.close(); Sheet.settle(); ok('Det undre kan stängas först', c.isOpen() && Sheet.top() === c && count() === 1);
+    Sheet.open({ title: 'D', content: 'd' }); Sheet.closeAll(); Sheet.settle(); ok('closeAll stänger alla', !Sheet.top() && count() === 0 && !root.classList.contains('sheet-locked'));
+    closed = []; h = Sheet.open({ id: 'q', snaps: ['peek', 'half'], initial: 'half', content: '1', modal: false, onClose: r => closed.push(r) }); const h2 = Sheet.open({ id: 'q', snaps: ['peek', 'half'], content: '2', modal: false }); ok('Samma id ersätter och behåller läget', closed.join() === 'replace' && count() === 1 && h2.snap() === 'half' && near(rect(h2).height, h2.height())); h2.close(); Sheet.settle();
+
+    // On-screen keyboard, simulated by replacing visualViewport
+    const vv = Object.getOwnPropertyDescriptor(window, 'visualViewport'), KB = 336, fake = (height, offsetTop = 0) => { Object.defineProperty(window, 'visualViewport', { configurable: true, value: { height, offsetTop, scale: 1 } }); window.dispatchEvent(new Event('resize')); };
+    let changed = '', open = null; h = Sheet.open({ title: 'Fält', snaps: ['full'], content: cards(12, 'Rad') + '<input id="ti" type="text" value="a">' }); Sheet.settle(); const ti = $('ti'); ti.addEventListener('change', () => { changed = ti.value; open = h.isOpen(); });
+    ti.focus(); fake(H - KB); ok('Simulerat tangentbord: bladet ryms ovanför', near(rect(h).bottom, H - KB) && rect(h).top >= 0, rect(h).top + '–' + rect(h).bottom); ok('… och fältet syns', ti.getBoundingClientRect().bottom <= H - KB && ti.getBoundingClientRect().top > rect(h).top);
+    fake(H - KB, 60); ok('… även när iOS förskjuter vyn', near(rect(h).bottom, H - KB + 60) && rect(h).top >= 60, rect(h).top); fake(H); ok('Bladet går ned när tangentbordet stängs', near(rect(h).bottom, H) && near(h.height(), H - 20)); Object.defineProperty(window, 'visualViewport', vv);
+    $('fill').hidden = false; ti.blur(); await wait(850); window.scrollTo(0, 300); await wait(100); const y0 = scrollY; ti.focus();
+    // A page without window focus (headless) moves activeElement but sends no focus events.
+    if (!D.hasFocus()) ti.dispatchEvent(new FocusEvent('focusin', { bubbles: true })); let seen = 0; window.addEventListener('scroll', () => seen++); window.scrollTo(0, 420); await wait(200);
+    // Screenshot mode draws no frames and therefore sends no scroll event either.
+    if (!seen) window.dispatchEvent(new Event('scroll')); ok('Sidan återställs om den flyttas när ett fält får fokus', y0 === 300 && scrollY === y0, scrollY);
+    ti.select(); D.execCommand('insertText', false, 'ny'); h.close(); ok('Inskriven text sparas före stängning', changed === 'ny' && open === true, changed); Sheet.settle(); await wait(850); window.scrollTo(0, 0); $('fill').hidden = true;
+    await wait(50); ok('Inga blad eller lås blir kvar', count() === 0 && !root.classList.contains('sheet-locked'));
+  } catch (e) { ok('Testet avbröts: ' + e.message, false); console.error(e); }
+  const bad = results.filter(r => !r).length;
+  $('sum').textContent = bad ? `FAIL: ${bad} av ${results.length} kontroller` : `PASS: alla ${results.length} kontroller`;
+  D.title = $('sum').textContent;
+})();
+</script>
+</body>
+</html>
