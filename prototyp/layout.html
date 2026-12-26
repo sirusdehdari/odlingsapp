@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Odlingsappen – layoutförslag</title>
+<meta name="theme-color" content="#17171A">
+<meta name="robots" content="noindex">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script>
+// Error trap: loaded first so that failures in the data files are shown as well.
+function showError(msg) {
+  let el = document.getElementById('errbar');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'errbar';
+    el.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:999;background:#B3261E;color:#fff;padding:12px 16px;font:14px/1.4 monospace;white-space:pre-wrap;max-height:50%;overflow:auto';
+    (document.body || document.documentElement).appendChild(el);
+  }
+  el.textContent += msg + '\n';
+}
+window.addEventListener('error', e => {
+  if (e.target && e.target.tagName === 'SCRIPT') showError('Kunde inte ladda ' + e.target.src);
+  else if (e.message) showError(`${e.message} (rad ${e.lineno})`);
+}, true);
+window.addEventListener('unhandledrejection', e => showError('Promise: ' + (e.reason && e.reason.message || e.reason)));
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root {
+  --soil:#3B2F1E; --moss:#4A6741; --sprout:#7BAF5A; --harvest:#E07B39; --tend:#C9A84C;
+  --rest:#D6CFC4; --paper:#F7F4EF; --ink:#1C1C1A; --border:#DDD8D0;
+  --muted:#665F56;            /* darker than the app's #7A746C: 4.5:1 or better on paper */
+  --moss-dark:#38522F; --harvest-dark:#9C4A12;
+  --tint-sow:#E1EFD6; --tint-harvest:#FBE3CD; --tint-tend:#FAF0CF; --tint-rest:#ECE7DF;
+  --sat:env(safe-area-inset-top,0px); --sab:env(safe-area-inset-bottom,0px);
+  --serif:'DM Serif Display',Georgia,serif; --sans:'Inter',system-ui,-apple-system,sans-serif;
+}
+* { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+html,body { height:100%; overflow:hidden; overscroll-behavior:none; background:#17171A; }
+body { position:fixed; inset:0; display:flex; flex-direction:column; font:400 16px/1.5 var(--sans); color:var(--ink); -webkit-text-size-adjust:100%; }
+h1,h2,h3 { font-family:var(--serif); font-weight:400; color:var(--soil); line-height:1.2; }
+button,input,select { font:inherit; color:inherit; }
+button { background:none; border:0; text-align:left; cursor:pointer; touch-action:manipulation; }
+a { color:inherit; }
+:focus-visible { outline:3px solid var(--sprout); outline-offset:2px; }
+svg.i { width:24px; height:24px; flex:none; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+
+/* ── Prototype chrome (not part of the design) ── */
+#chrome { flex:none; background:#17171A; color:#EDEDF0; padding:calc(var(--sat) + 2px) 12px 2px; display:flex; align-items:center; gap:10px; font:500 14px/1 system-ui,sans-serif; }
+#chrome .ab { display:flex; background:#2C2C31; border-radius:9px; padding:2px; }
+#chrome .ab button { min-width:54px; height:44px; border-radius:7px; text-align:center; font-weight:600; color:#B9B9C2; }
+#chrome .ab button[aria-pressed=true] { background:#EDEDF0; color:#17171A; }
+#chrome select { margin-left:auto; height:44px; font-size:16px; background:#2C2C31; color:#EDEDF0; border:0; border-radius:9px; padding:0 10px; max-width:150px; }
+
+/* ── App frame ── */
+#app { flex:1; min-height:0; position:relative; display:flex; flex-direction:column; background:var(--paper); overflow:hidden; }
+.scroll { flex:1; min-height:0; overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; }
+.pad { padding:16px 16px 32px; }
+.tabbar { flex:none; display:flex; background:#fff; border-top:1px solid var(--border); padding-bottom:var(--sab); }
+.tabbar button { flex:1; height:58px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; font-size:12px; font-weight:500; color:var(--muted); }
+.tabbar button[aria-current=page] { color:var(--moss-dark); font-weight:700; }
+.b .tabbar { background:var(--soil); border:0; }
+.b .tabbar button { color:#CFC4B2; }
+.b .tabbar button[aria-current=page] { color:#fff; }
+.b .tabbar button[aria-current=page] svg { color:#A9D48A; }
+
+.hdr { flex:none; background:var(--soil); color:var(--paper); padding:14px 8px 14px 16px; display:flex; align-items:center; gap:8px; }
+.hdr h1 { color:var(--paper); font-size:28px; flex:1; }
+.hdr p { font-size:15px; color:#DCD3C5; line-height:1.4; margin-top:4px; }
+.hdr:not(.top) { padding-top:6px; padding-bottom:6px; min-height:56px; } .hdr:not(.top) h1 { font-size:25px; }
+.hdr.top { align-items:flex-start; }
+.iconbtn { width:44px; height:44px; display:grid; place-items:center; border-radius:50%; flex:none; }
+.b .plainhdr { flex:none; padding:16px 16px 10px; }
+.b .plainhdr h1 { font-size:28px; }
+
+/* ── Shared pieces ── */
+.h2row { display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin:28px 0 10px; }
+.h2row:first-child { margin-top:4px; }
+.h2row h2 { font-size:23px; }
+.h2row span { font-size:14px; color:var(--muted); }
+h3.sub { font-family:var(--sans); font-weight:600; font-size:15px; color:var(--muted); margin:16px 0 8px; }
+.card { background:#fff; border:1px solid var(--border); border-radius:14px; overflow:hidden; }
+.ci { width:40px; height:40px; border-radius:11px; display:grid; place-items:center; flex:none; background:var(--ct,#eee); color:var(--cc,#555); }
+.ci svg { width:25px; height:25px; stroke-width:1.6; }
+.pill { display:inline-block; font-size:13px; font-weight:600; line-height:1.3; padding:3px 9px; border-radius:20px; white-space:nowrap; }
+.p-sow { background:var(--tint-sow); color:#28521A; } .p-tend { background:var(--tint-tend); color:#6B4E00; }
+.p-harvest { background:var(--tint-harvest); color:#7A3A06; } .p-late { background:#FADAD7; color:#8A231B; } .p-rest { background:var(--tint-rest); color:#5E574D; }
+.chev { color:#9A9183; width:18px!important; height:18px!important; }
+.btn { min-height:46px; padding:0 18px; border-radius:12px; font-weight:600; text-align:center; display:inline-flex; align-items:center; justify-content:center; gap:8px; text-decoration:none; }
+.btn.prim { background:var(--moss); color:#fff; } .btn.sec { background:#fff; border:1px solid #BFB7A9; color:var(--soil); }
+.btnrow { display:flex; gap:10px; } .btnrow .btn { flex:1; }
+.note { font-size:15px; color:var(--muted); }
+.empty { padding:16px; font-size:15px; color:var(--muted); }
+
+/* task rows */
+.grp { margin-bottom:14px; }
+.grp-h { display:flex; align-items:center; gap:10px; padding:11px 16px; font-weight:600; font-size:16px; }
+.grp-h svg { width:21px; height:21px; } .grp-h b { margin-left:auto; font-weight:600; font-size:14px; }
+.g-skord .grp-h { background:var(--tint-harvest); color:#7A3A06; }
+.g-sa .grp-h { background:var(--tint-sow); color:#28521A; }
+.g-skot .grp-h { background:var(--tint-tend); color:#6B4E00; }
+.task { display:flex; align-items:center; border-top:1px solid #ECE8E1; }
+.task .open { flex:1; min-width:0; display:flex; align-items:center; gap:10px; padding:10px 9px 10px 0; min-height:62px; }
+.task .txt { flex:1; min-width:0; }
+.task .t { font-weight:600; line-height:1.35; }
+.task .m { font-size:14px; line-height:1.4; color:var(--muted); }
+.check { width:48px; height:62px; display:grid; place-items:center; flex:none; }
+.check i { width:24px; height:24px; border:2px solid #A79E90; border-radius:50%; display:grid; place-items:center; color:transparent; }
+.check i svg { width:15px; height:15px; stroke-width:3; }
+.check[aria-pressed=true] i { background:var(--moss); border-color:var(--moss); color:#fff; }
+.task.done .open { opacity:.55; } .task.done .t { text-decoration:line-through; }
+.more { width:100%; min-height:48px; border-top:1px solid #ECE8E1; text-align:center; font-weight:600; font-size:15px; color:var(--moss-dark); }
+
+/* box cards */
+.boxgrid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.boxcard { background:#fff; border:1px solid var(--border); border-radius:14px; padding:12px; display:flex; flex-direction:column; gap:7px; min-height:108px; }
+.boxcard .bn { font-weight:600; font-size:15px; display:flex; align-items:center; gap:8px; }
+.dot { width:12px; height:12px; border-radius:4px; flex:none; border:1.5px solid rgba(59,47,30,.45); }
+.boxcard .bc { font-size:15px; line-height:1.35; flex:1; }
+.boxcard .pill { align-self:flex-start; }
+
+/* plot teaser */
+.teaser { display:flex; gap:14px; align-items:center; width:100%; padding:12px 14px 12px 12px; margin-top:28px; }
+.teaser svg.plot { width:76px; height:150px; flex:none; }
+.teaser h2 { font-size:21px; margin-bottom:4px; } .teaser .tx { flex:1; font-size:15px; color:var(--muted); }
+
+/* crop list */
+.tools { flex:none; background:var(--paper); padding:12px 16px; border-bottom:1px solid var(--border); display:flex; flex-direction:column; gap:10px; }
+.seg { display:flex; background:#E8E2D8; border-radius:12px; padding:3px; }
+.seg button { flex:1; height:44px; border-radius:9px; text-align:center; font-size:15px; font-weight:600; color:#5A5248; }
+.seg button[aria-pressed=true] { background:#fff; color:var(--soil); box-shadow:0 1px 3px rgba(59,47,30,.2); }
+.srow { display:flex; gap:10px; }
+.search { flex:1; min-width:0; position:relative; }
+.search svg { position:absolute; left:12px; top:11px; width:22px; height:22px; color:var(--muted); pointer-events:none; }
+.search input { width:100%; height:44px; border-radius:12px; border:1px solid #C9C1B4; background:#fff; padding:0 10px 0 42px; font-size:16px; -webkit-appearance:none; appearance:none; }
+.search input::placeholder { color:var(--muted); }
+.fbtn { height:44px; padding:0 14px; border-radius:12px; border:1px solid #C9C1B4; background:#fff; font-weight:600; font-size:15px; display:flex; align-items:center; gap:7px; }
+.fbtn svg { width:20px; height:20px; } .fbtn em { font-style:normal; background:var(--moss); color:#fff; min-width:22px; height:22px; border-radius:11px; font-size:13px; display:grid; place-items:center; }
+.legend { display:flex; flex-wrap:wrap; gap:4px 14px; font-size:13px; color:var(--muted); }
+.legend span { display:flex; align-items:center; gap:6px; } .legend i { width:12px; height:12px; border-radius:3px; }
+.crow { width:100%; display:flex; align-items:center; gap:12px; padding:9px 14px 9px 12px; min-height:64px; border-top:1px solid #ECE8E1; }
+.crow:first-child { border-top:0; }
+.crow .txt { flex:1; min-width:0; } .crow .t { font-weight:600; line-height:1.3; } .crow .m { font-size:14px; line-height:1.35; color:var(--muted); }
+.crow .m b { color:var(--moss-dark); font-weight:600; }
+.strip { display:flex; gap:2px; align-items:center; height:20px; flex:none; width:104px; }
+.strip i { flex:1; height:10px; border-radius:2px; }
+.strip i.now { height:18px; outline:2px solid var(--soil); outline-offset:0; border-radius:3px; }
+.s-så{background:var(--sprout)} .s-plantera{background:var(--moss)} .s-vårda{background:#EBD48C} .s-skörda{background:var(--harvest)} .s-vila{background:#DFD9CF}
+.s-så-skörda{background:linear-gradient(90deg,var(--sprout) 50%,var(--harvest) 50%)}
+.s-vårda-skörda{background:linear-gradient(90deg,#EBD48C 50%,var(--harvest) 50%)}
+.s-plantera-vårda{background:linear-gradient(90deg,var(--moss) 50%,#EBD48C 50%)}
+
+/* crop cards (B) */
+.cgrid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.ccard { background:#fff; border:1px solid var(--border); border-radius:14px; padding:12px; display:flex; flex-direction:column; gap:8px; }
+.ccard .top { display:flex; justify-content:space-between; align-items:flex-start; min-height:40px; }
+.ccard .t { font-weight:600; line-height:1.25; } .ccard .m { font-size:14px; color:var(--muted); line-height:1.35; flex:1; }
+.ccard .m b { color:var(--moss-dark); font-weight:600; }
+.ccard .strip { width:100%; }
+.chips { display:flex; gap:8px; overflow-x:auto; margin:0 -16px; padding:2px 16px; scrollbar-width:none; overscroll-behavior-x:contain; } .chips::-webkit-scrollbar{display:none}
+.chip { flex:none; height:44px; padding:0 15px; border-radius:22px; border:1px solid #C9C1B4; background:#fff; font-size:15px; font-weight:500; white-space:nowrap; }
+.chip[aria-pressed=true] { background:var(--moss); border-color:var(--moss); color:#fff; font-weight:600; }
+
+/* layers: detail page/sheet and bottom sheet */
+.scrim { position:absolute; inset:0; background:rgba(28,20,10,.5); opacity:0; pointer-events:none; transition:opacity .22s; z-index:20; }
+.scrim.on { opacity:1; pointer-events:auto; }
+.sheet { position:absolute; left:0; right:0; bottom:0; max-height:92%; background:var(--paper); border-radius:20px 20px 0 0; transform:translateY(102%); visibility:hidden; transition:transform .26s cubic-bezier(.2,.8,.3,1),visibility 0s .26s; z-index:21; display:flex; flex-direction:column; box-shadow:0 -6px 30px rgba(28,20,10,.22); }
+.sheet.on { transform:none; visibility:visible; transition:transform .26s cubic-bezier(.2,.8,.3,1); }
+.sheet.low { max-height:64%; } .scrim.clear.on { opacity:0; }
+.grab { flex:none; touch-action:none; cursor:grab; padding:0 16px; }
+.grab::before { content:''; display:block; width:42px; height:5px; border-radius:3px; background:#BDB4A5; margin:9px auto 7px; }
+.sh-h { display:flex; align-items:center; gap:10px; padding-bottom:10px; } .sh-h h2 { flex:1; font-size:25px; }
+.sheet .scroll { padding:0 16px calc(24px + var(--sab)); flex:0 1 auto; }
+#detail { z-index:31; } #detail-scrim { z-index:30; }
+#detail.page { top:0; max-height:none; border-radius:0; transform:translateX(102%); box-shadow:none; }
+#detail.page.on { transform:none; }
+#detail.asheet { height:94%; max-height:94%; }
+#detail .scroll { flex:1; padding:0; }
+.d-h { display:flex; align-items:center; gap:10px; }
+.page .d-h { background:var(--soil); color:var(--paper); padding:8px 16px 10px 4px; } .page .d-h h2 { color:var(--paper); }
+.page .d-h p { color:#DCD3C5; }
+.d-h h2 { font-size:25px; } .d-h p { font-size:14px; line-height:1.35; color:var(--muted); } .d-h .tx { flex:1; min-width:0; }
+.asheet .d-h { padding-bottom:10px; }
+.dnav { flex:none; display:flex; background:#fff; border-bottom:1px solid var(--border); padding:0 6px; }
+.dnav button { flex:1; height:48px; text-align:center; font-size:15px; font-weight:600; color:var(--muted); position:relative; }
+.dnav button[aria-current=true] { color:var(--soil); } .dnav button[aria-current=true]::after { content:''; position:absolute; left:10px; right:10px; bottom:0; height:3px; border-radius:3px 3px 0 0; background:var(--harvest); }
+.asheet .dnav { background:none; padding:0 16px 10px; border-bottom:1px solid var(--border); }
+.asheet .dnav button { height:44px; border-radius:22px; } .asheet .dnav button[aria-current=true] { background:var(--moss); color:#fff; } .asheet .dnav button::after { display:none; }
+.dsec { padding:22px 16px 24px; } .dsec + .dsec { border-top:8px solid #ECE6DC; }
+.dsec > h2 { font-size:23px; margin-bottom:12px; }
+.dsec h3 { font-family:var(--sans); font-weight:600; font-size:16px; margin:22px 0 6px; color:var(--soil); }
+.dsec h2 + h3, .dsec > h3:first-child { margin-top:0; }
+.dsec p, .dsec li { font-size:16px; line-height:1.55; } .dsec ul { list-style:none; }
+.dsec li { padding:5px 0 5px 20px; position:relative; } .dsec li::before { content:''; position:absolute; left:3px; top:15px; width:7px; height:7px; border-radius:50%; background:var(--sprout); }
+.facts { display:grid; grid-template-columns:1fr 1fr; gap:1px; background:var(--border); border:1px solid var(--border); border-radius:14px; overflow:hidden; }
+.facts div { background:#fff; padding:10px 14px; } .facts dt { font-size:13px; color:var(--muted); } .facts dd { font-weight:600; font-size:15px; line-height:1.35; }
+.season { display:grid; grid-template-columns:repeat(3,1fr); gap:7px; }
+.season div { border-radius:10px; padding:8px 10px; min-height:62px; font-size:14px; line-height:1.3; font-weight:600; border:2px solid transparent; }
+.season small { display:block; font-size:13px; font-weight:500; margin-bottom:2px; opacity:.85; }
+.season .now { border-color:var(--soil); }
+.t-så,.t-plantera{background:var(--tint-sow);color:#28521A}.t-vårda{background:var(--tint-tend);color:#5F4500}.t-skörda{background:var(--tint-harvest);color:#7A3A06}.t-vila{background:var(--tint-rest);color:#5E574D}
+.t-så-skörda{background:linear-gradient(135deg,var(--tint-sow) 50%,var(--tint-harvest) 50%);color:#4A3410}.t-vårda-skörda,.t-plantera-vårda{background:linear-gradient(135deg,var(--tint-tend) 50%,var(--tint-harvest) 50%);color:#5F3A00}
+.tip { background:#EAF3DE; border-radius:12px; padding:12px 14px; margin:18px 0 0; font-size:15px!important; color:#2A4F18; }
+.prob { background:#fff; border:1px solid var(--border); border-radius:14px; padding:14px; margin-bottom:12px; }
+.prob h3 { margin:0 0 10px; line-height:1.4; } .prob dt { font-size:13px; font-weight:600; color:var(--muted); } .prob dd { font-size:16px; line-height:1.55; margin-bottom:8px; } .prob dd:last-child { margin:0; }
+.prob .fix { border-left:3px solid var(--sprout); padding-left:12px; }
+
+/* planting block in the box sheet */
+.pl { background:#fff; border:1px solid var(--border); border-radius:14px; padding:12px 14px 14px; margin-bottom:12px; }
+.pl-h { width:100%; display:flex; align-items:center; gap:12px; min-height:48px; } .pl-h .txt { flex:1; min-width:0; } .pl-h .t { font-weight:600; } .pl-h .m { font-size:14px; color:var(--muted); line-height:1.35; }
+.prog { position:relative; height:10px; border-radius:5px; background:#E9E3D9; margin:14px 0 6px; } .prog u,.prog s { position:absolute; top:0; bottom:0; border-radius:5px; }
+.prog u { left:0; background:var(--sprout); } .prog s { background:repeating-linear-gradient(90deg,var(--harvest) 0 3px,#F2B78D 3px 6px); }
+.prog i { position:absolute; top:-4px; width:4px; height:18px; border-radius:2px; background:var(--soil); transform:translateX(-2px); }
+.progl { display:flex; justify-content:space-between; font-size:13px; color:var(--muted); margin-bottom:12px; }
+
+/* filter sheet */
+.opts { display:flex; flex-wrap:wrap; gap:8px; } 
+.switch { width:100%; display:flex; align-items:center; min-height:56px; gap:12px; font-weight:600; margin-top:14px; border-top:1px solid var(--border); padding-top:8px; } .switch span { flex:1; } .switch small { display:block; font-weight:400; font-size:14px; color:var(--muted); }
+.switch i { width:52px; height:31px; border-radius:16px; background:#BDB4A5; position:relative; flex:none; transition:background .15s; } .switch i::after { content:''; position:absolute; left:3px; top:3px; width:25px; height:25px; border-radius:50%; background:#fff; transition:transform .15s; }
+.switch[aria-checked=true] i { background:var(--moss); } .switch[aria-checked=true] i::after { transform:translateX(21px); }
+.sheet-foot { flex:none; padding:12px 16px calc(14px + var(--sab)); border-top:1px solid var(--border); }
+
+/* lists of settings */
+.lrow { width:100%; display:flex; align-items:center; gap:14px; padding:12px 14px; min-height:60px; border-top:1px solid #ECE8E1; text-decoration:none; } .lrow:first-child { border-top:0; } .lrow span { flex:1; font-weight:600; line-height:1.35; } .lrow small { display:block; font-weight:400; font-size:14px; color:var(--muted); } .lrow > svg:first-child { color:var(--moss); }
+
+/* Tomt (A) */
+.tomt { display:grid; grid-template-columns:minmax(0,186px) minmax(0,1fr); gap:12px; align-items:start; }
+.tomt .mapcard { background:#E9E4DA; border:1px solid var(--border); border-radius:14px; overflow:hidden; position:sticky; top:0; } .tomt svg.plot { display:block; width:100%; }
+.tomt .col h3 { font-family:var(--sans); font-size:14px; font-weight:600; color:var(--muted); margin:0 0 2px 2px; } .tomt .col h3 + div { margin-bottom:12px; }
+.bxr { width:100%; min-height:44px; display:flex; align-items:center; gap:9px; padding:3px 2px; border-top:1px solid var(--border); } .bxr div { min-width:0; } .bxr .t { font-size:15px; font-weight:600; line-height:1.25; } .bxr .m { font-size:13px; color:var(--muted); line-height:1.25; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.linkcard { display:flex; align-items:center; gap:12px; padding:13px 14px; margin-top:16px; text-decoration:none; border:1.5px dashed #9A9183; border-radius:14px; } .linkcard .tx { flex:1; font-size:14px; color:var(--muted); line-height:1.4; } .linkcard b { display:block; font-size:16px; color:var(--soil); font-weight:600; } .linkcard > svg { color:var(--moss); }
+
+/* diary (A) */
+.month { position:sticky; top:0; background:var(--paper); padding:10px 0 6px; font-size:21px; z-index:1; }
+.ev { display:flex; gap:12px; position:relative; padding:0 0 16px; } .ev:not(:last-child)::before { content:''; position:absolute; left:17px; top:36px; bottom:0; width:2px; background:#DCD5C9; }
+.ev .b { width:36px; height:36px; border-radius:50%; display:grid; place-items:center; flex:none; } .ev .b svg { width:19px; height:19px; }
+.ev .tx { flex:1; min-width:0; padding-top:1px; } .ev .t { font-weight:600; line-height:1.35; } .ev .m { font-size:14px; color:var(--muted); } .ev .n { font-size:15px; margin-top:4px; }
+
+/* season chart (B) */
+.gantt { position:relative; background:#fff; border:1px solid var(--border); border-radius:14px; overflow:hidden; }
+.gm,.gr { display:grid; grid-template-columns:78px 1fr; } .gm { font-size:13px; color:var(--muted); border-bottom:1px solid var(--border); } .gm div { display:flex; padding:7px 0; } .gm span { text-align:left; padding-left:4px; }
+.gr { width:100%; border-top:1px solid #ECE8E1; min-height:46px; align-items:center; } .gr .l { font-size:14px; font-weight:600; padding-left:12px; } .gr .lanes { position:relative; }
+.gb { position:absolute; height:22px; border-radius:6px; font-size:12px; font-weight:600; line-height:22px; padding-left:5px; overflow:hidden; white-space:nowrap; z-index:1; }
+.gb.act { background:#A5CE88; color:#1F3A14; } .gb.old { background:#F1C5A2; color:#5D2C06; } .gb.plan { background:#fff; border:1.5px dashed #9A9183; line-height:19px; color:#5E574D; }
+.gt { position:absolute; top:0; bottom:0; width:2px; background:var(--soil); pointer-events:none; }
+
+/* map screen (B) */
+.stage { flex:1; min-height:0; position:relative; overflow:hidden; background:#E9E4DA; }
+#map { position:absolute; inset:0; width:100%; height:100%; touch-action:none; display:block; } #mapg { transform-origin:0 0; } #mapg.anim { transition:transform .35s cubic-bezier(.3,.8,.3,1); }
+.near .far,.farv .nearl,.midv .bl { display:none; } .midv .gl { font-size:8px; }
+.stage[data-snap=half] .mcard .legend { display:none; } .mtop { transition:opacity .2s; } .stage[data-snap=full] .mtop { opacity:0; pointer-events:none; } .stage[data-snap=full] .mtop > * { pointer-events:none; }
+.mapbox { cursor:pointer; } .mapbox.sel .sq { stroke:var(--soil); stroke-width:4; }
+.mtop { position:absolute; left:12px; right:12px; top:12px; display:flex; justify-content:space-between; align-items:flex-start; gap:10px; pointer-events:none; } .mtop > * { pointer-events:auto; }
+.mcard { background:rgba(255,255,255,.96); border-radius:14px; padding:9px 13px 10px; box-shadow:0 2px 10px rgba(59,47,30,.16); } .mcard h1 { font-size:21px; } .mcard .legend { margin-top:5px; gap:3px 11px; }
+.mbtn { height:46px; padding:0 14px; border-radius:14px; background:#fff; box-shadow:0 2px 10px rgba(59,47,30,.16); font-weight:600; font-size:15px; display:flex; align-items:center; gap:7px; white-space:nowrap; } .mbtn svg { width:20px; height:20px; }
+.north { position:absolute; left:14px; width:44px; height:44px; border-radius:50%; background:rgba(255,255,255,.94); display:grid; place-items:center; pointer-events:none; box-shadow:0 1px 6px rgba(59,47,30,.14); }
+#bs { position:absolute; left:0; right:0; bottom:0; background:var(--paper); border-radius:20px 20px 0 0; box-shadow:0 -4px 22px rgba(59,47,30,.22); display:flex; flex-direction:column; overflow:hidden; } #bs.anim { transition:height .28s cubic-bezier(.2,.8,.3,1); }
+#bs .grab { cursor:grab; width:100%; display:block; padding-bottom:10px; } #bs .grab h2 { font-size:22px; } #bs .grab p { font-size:15px; color:var(--muted); margin-top:2px; } #bs .seg { flex:none; margin:0 16px 10px; }
+#bs .scroll { padding:4px 16px 24px; }
+.num { width:40px; height:40px; border-radius:11px; display:grid; place-items:center; flex:none; font-weight:700; font-size:17px; color:#2A2115; border:1.5px solid rgba(59,47,30,.35); position:relative; line-height:1; } .num small { font-size:11px; font-weight:600; display:block; text-align:center; margin-bottom:1px; }
+.b .task .open { padding-left:12px; padding-right:0; } .b .task .check { order:2; }
+
+#toast { position:absolute; left:16px; right:16px; bottom:calc(74px + var(--sab)); background:#2A2115; color:#fff; border-radius:12px; padding:13px 16px; font-size:15px; line-height:1.4; z-index:50; opacity:0; transform:translateY(12px); pointer-events:none; transition:.2s; } #toast.on { opacity:1; transform:none; }
+@media (prefers-reduced-motion:reduce) { * { transition:none!important; } }
+</style>
+</head>
+<body>
+<div id="chrome">
+  <span>Förslag</span>
+  <div class="ab" role="group" aria-label="Välj förslag">
+    <button data-act="prop" data-v="A">A</button><button data-act="prop" data-v="B">B</button>
+  </div>
+  <select id="datesel" aria-label="Simulerat datum">
+    <option value="2026-04-20">20 april</option><option value="2026-06-15" selected>15 juni</option>
+    <option value="2026-07-20">20 juli</option><option value="2026-09-10">10 september</option><option value="2026-12-26">26 december</option>
+  </select>
+</div>
+<div id="app"></div>
+
+<script src="../js/crops.js"></script>
+<script src="../js/berries.js"></script>
+<script src="../js/trees.js"></script>
+<script src="../js/boxes.js"></script>
+<script>
+'use strict';
+// ───────── Constants copied from the app (app.js is not loaded, it would touch the saved state) ─────────
+const PERIODS = ['Apr–Maj', 'Jun', 'Jul', 'Aug', 'Sep–Okt', 'Nov–Mar'];
+const MAINT = { latt: 'Lättskött', medel: 'Medel', krav: 'Kräver omsorg' };
+const ZONE = { sol: 'Full sol', skugga: 'Klarar skugga', valfri: 'Sol eller skugga' };
+const FAMILY = { kal: 'Kålväxter', lok: 'Lökväxter', baljvaxt: 'Baljväxter', nattskatta: 'Potatisväxter', gurkvaxt: 'Gurkväxter', flockblommig: 'Flockblommiga', korgblommig: 'Korgblommiga', spenatvaxt: 'Spenatväxter', kransblommig: 'Kransblommiga', syravaxt: 'Syraväxter' };
+const FEEDER = { heavy: 'Tär mycket på jorden. Vänta med samma familj på samma plats.', light: 'Tär måttligt på jorden.', builder: 'Binder kväve och passar före näringskrävande grödor.' };
+const MON = ['januari', 'februari', 'mars', 'april', 'maj', 'juni', 'juli', 'augusti', 'september', 'oktober', 'november', 'december'];
+const DAY = ['söndag', 'måndag', 'tisdag', 'onsdag', 'torsdag', 'fredag', 'lördag'];
+
+// ───────── Sample data ─────────
+const BOXES = [
+  ...[1, 2, 3, 4, 5, 6, 7].map(n => ({ id: 'h' + n, name: 'Häcken ' + n, n, group: 'Häcken', shade: true })),
+  ...[1, 2, 3, 4].map(n => ({ id: 's' + n, name: 'Soliga ' + n, n, group: 'Soliga', shade: false }))
+];
+const BOX = Object.fromEntries(BOXES.map(b => [b.id, b]));
+// [box, crop, sown/planted, harvested, harvest note]. What counts as planned, growing or harvested follows from the simulated date.
+const PLANTINGS = [
+  ['h1', 'spenat', '2026-04-15', '2026-06-20', 'Fyra omgångar blad innan den gick i blom.'],
+  ['h1', 'radisor', '2026-05-20', '2026-06-18', ''],
+  ['h1', 'spenat', '2026-07-28', '2026-10-04', ''],
+  ['h2', 'ruccola', '2026-05-10', '2026-06-30', 'Hål i bladen av jordloppor men god.'],
+  ['h2', 'sallat', '2026-06-18', '2026-08-22', ''],
+  ['h2', 'ruccola', '2026-08-04', '2026-09-25', ''],
+  ['h3', 'sallat', '2026-04-28', '2026-07-12', 'Började smaka beskt i slutet.'],
+  ['h3', 'mangold', '2026-05-12', '2026-10-10', 'Skördad löpande hela sensommaren.'],
+  ['h4', 'sockerartor', '2026-04-25', '2026-08-08', 'Ungefär två liter baljor.'],
+  ['h5', 'bondbona', '2026-04-24', '2026-08-15', ''],
+  ['h5', 'vitlok', '2026-09-16', null, ''],
+  ['h6', 'radisor', '2026-04-18', '2026-05-19', 'Årets första skörd.'],
+  ['h6', 'persilja', '2026-04-30', '2026-10-18', ''],
+  ['h6', 'radisor', '2026-06-17', '2026-07-14', ''],
+  ['h6', 'pakchoi', '2026-07-24', '2026-09-14', ''],
+  ['h7', 'hostrattika', '2026-07-22', '2026-10-12', ''],
+  ['s1', 'potatis', '2026-05-08', '2026-08-28', '6 kg från hela lådan.'],
+  ['s2', 'morotter', '2026-05-06', '2026-09-28', ''],
+  ['s2', 'rodbetor', '2026-05-14', '2026-09-20', ''],
+  ['s3', 'tomat', '2026-06-06', '2026-09-24', 'De sista gröna fick mogna inne.'],
+  ['s3', 'basilika', '2026-06-06', '2026-09-08', ''],
+  ['s3', 'padron', '2026-06-08', '2026-09-22', ''],
+  ['s4', 'squash', '2026-06-17', '2026-09-12', '']
+].map(([box, crop, start, end, note], i) => ({ i, box, crop, start: D(start), end: end ? D(end) : null, note }));
+const LOG = [
+  ['s1', '2025-08-22', 'harvest', 'Potatis', '4 kg, något skorviga.'], ['h5', '2025-07-26', 'harvest', 'Vitlök', '14 lökar.'], ['s3', '2025-09-14', 'harvest', 'Tomat', ''],
+  ['s1', '2026-05-30', 'note', 'Kupade potatisen', ''], ['s3', '2026-06-10', 'note', 'Satte upp nät mot rådjur', 'Runt hela lådan, 1,2 m högt.'],
+  ['h5', '2026-06-12', 'note', 'Bladlöss på bondbönan', 'Nöp av de värst angripna topparna.'], ['h4', '2026-07-06', 'note', 'Vattnade extra', 'Torrt en vecka, ärtorna blommar.'], ['h2', '2026-09-03', 'note', 'Fyllde på kompost', '']
+].map(([box, date, kind, title, note]) => ({ box, date: D(date), kind, title, note }));
+
+// Crops that are picked repeatedly or keep in the ground: past the harvest window they are not "late".
+// The real data has no field for this; see the report.
+const CONTINUOUS = new Set(['ruccola', 'sallat', 'mangold', 'persilja', 'basilika', 'sockerartor', 'tomat', 'padron', 'squash', 'morotter', 'rodbetor', 'gronkal']);
+// Care tasks: [crop, from day, to day, title, reason]. Texts are condensed from each crop's own "skotsel"/"vattning".
+const CARE = [
+  ['potatis', 25, 55, 'Kupa potatisen', 'Dra upp jord runt stjälkarna, 1–2 gånger'],
+  ['tomat', 5, 85, 'Tjuva och bind upp tomaterna', 'Nyp bort sidoskott löpande'],
+  ['bondbona', 50, 80, 'Toppa bondbönan', 'När de första baljorna syns, hämmar bladlöss'],
+  ['padron', 7, 95, 'Gödsla padrónen', 'Tomatnäring en gång i veckan'],
+  ['squash', 7, 85, 'Vattna squashen', 'Rikligt vid roten, varje dag i varmt väder'],
+  ['pakchoi', 3, 45, 'Vattna pak choin', '3–4 gånger i veckan, går i blom vid torka'],
+  ['sockerartor', 15, 65, 'Se över ärtstödet', 'Vattna extra när plantorna blommar'],
+  ['hostrattika', 10, 65, 'Vattna hösträttikan', '2–3 gånger i veckan, ojämnt ger sprickor'],
+  ['morotter', 20, 110, 'Vattna morötterna', '2 gånger i veckan, ojämnt ger delade rötter'],
+  ['sallat', 14, 50, 'Gödsla sallaten lätt', 'Varannan vecka'],
+  ['basilika', 25, 95, 'Nyp basilikan', 'Ta bort blomställningar så den förblir buskig']
+];
+const CATS = {
+  blad: ['Bladgrönt', '#E3F0D8', '#3F6B2B', 'spenat ruccola sallat mangold pakchoi rabarber'], rot: ['Rotfrukter', '#FBE4D0', '#A5500F', 'radisor hostrattika morotter rodbetor palsternacka jordartskocka potatis sellerirot kalrot majrova svartrot haverrot rotpersilja pepparrot'],
+  kal: ['Kål', '#DDEDE3', '#2F6650', 'gronkal vitkal brysselkal blomkal'], balj: ['Baljväxter', '#EAF0C9', '#59690F', 'sockerartor bondbona artor'],
+  frukt: ['Fruktgrönsaker', '#F9DCD5', '#A8361F', 'tomat gurka paprika squash padron'], lok: ['Lök', '#F3E8CE', '#7A5A12', 'purjolok vitlok lok graslok'],
+  ort: ['Örter', '#DFEBDD', '#3C6A45', 'basilika timjan oregano persilja dill'], bar: ['Bär', '#EFDDEA', '#7E3468', ''], trad: ['Fruktträd', '#E6E6D2', '#5A5A22', '']
+};
+const CAT_OF = {}; for (const [k, v] of Object.entries(CATS)) v[3].split(' ').filter(Boolean).forEach(id => { CAT_OF[id] = k; });
+
+// Fallback for crops added to the data files later.
+const FAMILY_CAT = { kal: 'kal', lok: 'lok', baljvaxt: 'balj', nattskatta: 'frukt', gurkvaxt: 'frukt', flockblommig: 'rot', korgblommig: 'blad', spenatvaxt: 'blad', kransblommig: 'ort' };
+
+// ───────── Icons ─────────
+const P = {
+  idag: '<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17M8.5 15l2.3 2.2 4.5-4.4"/>', karta: '<path d="M9 4 3.5 6.5v13.5L9 17.500l6 2.500 5.500-2.500V4L15 6.500z M9 4v13.500M15 6.500V20"/>',
+  blad: '<path d="M12 21C5 17 5 8 12 3c7 5 7 14 0 18zM12 21V9M12 14l-3-2.500M12 14l3-2.500"/>', bok: '<path d="M5 4.500h11a3 3 0 0 1 3 3V20H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11M9 8.500h6"/>',
+  mer: '<circle cx="5.500" cy="12" r="1.300"/><circle cx="12" cy="12" r="1.300"/><circle cx="18.500" cy="12" r="1.300"/>', kugg: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.200"/><circle cx="9" cy="17" r="2.200"/>',
+  chev: '<path d="m9 5 7 7-7 7"/>', back: '<path d="m15 5-7 7 7 7"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>', check: '<path d="m5 12.500 4.500 4.500L19 7.500"/>', sok: '<circle cx="11" cy="11" r="6.500"/><path d="m16 16 4.500 4.500"/>',
+  korg: '<path d="M4 10h16l-1.800 9.500H5.800zM8 10c0-7 8-7 8 0M9.500 13.500v3M14.500 13.500v3"/>', grodd: '<path d="M12 21v-9M12 12C12 7.500 9 5.500 4 5.500 4 10 7 12 12 12zM12 14c0-4 3-6 8-6 0 4-3 6-8 6z"/>', kanna: '<path d="M12 3.500c4 5 6 7.700 6 10.700a6 6 0 0 1-12 0c0-3 2-5.700 6-10.700z"/>',
+  ner: '<path d="M12 4v11M7.500 11 12 15.500 16.500 11M4.500 20h15"/>', upp: '<path d="M12 16V5M7.500 9 12 4.500 16.500 9M4.500 20h15"/>', plats: '<path d="M12 21c-5-5.500-7-8.500-7-11.500a7 7 0 0 1 14 0c0 3-2 6-7 11.500z"/><circle cx="12" cy="9.500" r="2.500"/>', skydd: '<path d="M12 3 5 6v5.500c0 4.500 3 7.500 7 9.500 4-2 7-5 7-9.500V6z"/>', penna: '<path d="M4.500 19.500 5.500 15 16 4.500l3.500 3.500L9 18.500zM13.500 7l3.500 3.500"/>', ut: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'
+};
+const CI = {
+  blad: P.blad, rot: '<path d="M7.500 9.500h9c0 5-2.300 9.500-4.500 11.500-2.200-2-4.500-6.500-4.500-11.500zM12 9V3.500M12 8.500C9.500 8 8.500 6 8.500 4.500M12 8.500c2.500-.5 3.500-2.500 3.500-4M9 13h2.500M13 16h1.500"/>',
+  kal: '<circle cx="12" cy="12.500" r="8.500"/><path d="M12 21v-9M12 16c-3 0-5-1.500-5.500-4.500M12 16c3 0 5-1.500 5.500-4.500M8.500 8c1.500 0 3 1.500 3.500 4 .5-2.500 2-4 3.500-4"/>', balj: '<g transform="rotate(-38 12 12)"><path d="M1.500 12C5 6.500 19 6.500 22.500 12 19 17.500 5 17.500 1.500 12z"/><circle cx="7.500" cy="12" r="1.900"/><circle cx="12" cy="12" r="2.100"/><circle cx="16.500" cy="12" r="1.900"/></g>',
+  frukt: '<circle cx="12" cy="14" r="7.300"/><path d="M12 7.500V3.500M12 7.500C10.500 9.500 8.500 9.500 7.500 8.500M12 7.500c1.500 2 3.500 2 4.500 1"/>', lok: '<path d="M12 3v4c0 2.500-7 4-7 9 0 3 3 5 7 5s7-2 7-5c0-5-7-6.500-7-9M12 21c-2.500-2-2.500-7 0-10 2.500 3 2.500 8 0 10M9.500 3v2.500M14.500 3v2.500"/>',
+  ort: '<path d="M12 21V8M12 8c-2-1.500-2-3.500 0-5.500 2 2 2 4 0 5.500zM12 13c-1 -3-3-4-6-3.500.5 3 2.500 4.500 6 3.500zM12 13c1-3 3-4 6-3.500-.5 3-2.500 4.500-6 3.500zM12 18.500c-1-3-3-4-6-3.500.5 3 2.500 4.500 6 3.500zM12 18.500c1-3 3-4 6-3.500-.5 3-2.500 4.500-6 3.500z"/>', bar: '<circle cx="8" cy="12.500" r="3.700"/><circle cx="16" cy="12.500" r="3.700"/><circle cx="12" cy="18" r="3.700"/><path d="M8 8.500 12 4l4 4.500M12 4V2.500"/>',
+  trad: '<path d="M12 21.500V12M12 16l-3-2.500"/><path d="M12 2.500c3 0 5 1.800 5 4 2 .7 3 2.200 3 4 0 3-2.500 5-5.500 5h-5C6.500 15.500 4 13.500 4 10.500c0-1.800 1-3.300 3-4 0-2.200 2-4 5-4z"/>'
+};
+const icon = (n, c = '') => `<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
+const cropIcon = cat => `<span class="ci" style="--ct:${CATS[cat][1]};--cc:${CATS[cat][2]}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true">${CI[cat]}</svg></span>`;
+
+// ───────── Dates and growth ─────────
+function D(s) { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); }
+const days = (a, b) => Math.round((Date.UTC(b.getFullYear(), b.getMonth(), b.getDate()) - Date.UTC(a.getFullYear(), a.getMonth(), a.getDate())) / 864e5);
+const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+const fmt = d => `${d.getDate()} ${MON[d.getMonth()]}`;
+const cap = s => s[0].toUpperCase() + s.slice(1);
+const periodIdx = d => [5, 5, 5, 0, 0, 1, 2, 3, 4, 4, 5, 5][d.getMonth()];
+function weekNo(d) { const t = addDays(d, 3 - (d.getDay() + 6) % 7), j = new Date(t.getFullYear(), 0, 4); return 1 + Math.round((days(j, t) - 3 + (j.getDay() + 6) % 7) / 7); }
+const shortName = id => ({ lok: 'Gul lök' })[id] || CROPS[id].name.split(' / ')[0];
+
+const S = { prop: 'A', date: D('2026-06-15'), tab: { A: 'idag', B: 'karta' }, seg: 'gronsak', q: '', cat: 'alla', f: { zone: 'alla', maint: 'alla', now: false }, diary: 'alla', done: new Set(), all: new Set(), snap: 'peek', list: 'gora', beds: true, sel: null };
+
+// Same model as computeStage in the app, plus a distinction for crops that are picked repeatedly.
+function stageOf(p) {
+  const g = CROPS[p.crop].growth, k = BOX[p.box].shade ? 1.15 : 1, d = days(p.start, S.date);
+  const min = Math.round(g.harvestDays[0] * k), max = Math.round(g.harvestDays[1] * k);
+  const r = (label, cls, status) => ({ label, cls, status, d, min, max });
+  if (d < 0) return r('Planerad ' + fmt(p.start), 'p-rest', 'plan');
+  if (g.germinateDays && d < g.germinateDays[0] * k) return r('Gror', 'p-sow', 'grow');
+  if (d < min) return r('Växer', 'p-tend', 'grow');
+  if (d <= max) return r('Redo att skörda', 'p-harvest', 'ready');
+  return CONTINUOUS.has(p.crop) ? r('Skörda löpande', 'p-harvest', 'ready') : r('Skörda snarast', 'p-late', 'ready');
+}
+const active = box => PLANTINGS.filter(p => (!box || p.box === box) && p.start <= S.date && (!p.end || p.end > S.date));
+const planned = box => PLANTINGS.filter(p => (!box || p.box === box) && p.start > S.date).sort((a, b) => a.start - b.start);
+const sownSoon = p => days(S.date, p.start) <= 6;
+const BOXSTATE = { ready: ['Skörda', '#EE9A5F'], sow: ['Så nu', '#F6E08F'], grow: ['Växer', '#A5CE88'], empty: ['Ledig', '#FFFFFF'] };
+function boxState(id) {
+  const a = active(id);
+  if (a.some(p => stageOf(p).status === 'ready')) return 'ready';
+  if (planned(id).some(sownSoon)) return 'sow';
+  return a.length ? 'grow' : 'empty';
+}
+const sowVerb = p => /Plantera|Sätt/.test(CROPS[p.crop].perioder[periodIdx(p.start)].label) ? 'Plantera' : 'Så';
+
+// The week's tasks, derived from the plantings, the crops' growth windows and the care table.
+function tasks() {
+  const out = { skord: [], sa: [], skot: [] };
+  const add = (g, p, title, why, rank = 0) => out[g].push({ key: `${+S.date}-${g}-${p.i}`, crop: p.crop, box: p.box, title, why, rank });
+  for (const p of active()) {
+    const s = stageOf(p), name = shortName(p.crop);
+    if (s.label === 'Skörda snarast') add('skord', p, name, `Försenad sedan ${fmt(addDays(p.start, s.max))}`, 0);
+    else if (s.label === 'Redo att skörda') add('skord', p, name, `Redo till ${fmt(addDays(p.start, s.max))}`, 1);
+    else if (s.status === 'ready') add('skord', p, name, 'Skörda löpande', 3);
+    else if (s.min - s.d <= 6) add('skord', p, name, `Klar omkring ${fmt(addDays(p.start, s.min))}`, 2);
+    if (s.label === 'Gror') add('skot', p, `Håll ${name.toLowerCase()} fuktig`, `Tills det gror, dag ${CROPS[p.crop].growth.germinateDays.join('–')}`);
+  }
+  out.skord.sort((a, b) => a.rank - b.rank);
+  for (const p of planned().filter(sownSoon)) add('sa', p, `${sowVerb(p)} ${shortName(p.crop).toLowerCase()}`, `Planerad ${fmt(p.start)}`);
+  for (const [crop, a, b, title, why] of CARE) for (const p of active()) {
+    const d = days(p.start, S.date);
+    if (p.crop === crop && d >= a && d <= b) add('skot', p, title, why);
+  }
+  return out;
+}
+const GROUPS = { skord: ['Skörda', 'korg'], sa: ['Så och plantera', 'grodd'], skot: ['Sköt om', 'kanna'] };
+function emptyText(g) {
+  if (g === 'skord') {
+    const n = active().map(p => ({ p, d: addDays(p.start, stageOf(p).min) })).filter(x => x.d > S.date).sort((a, b) => a.d - b.d)[0];
+    return n ? `Inget att skörda ännu. Först blir ${shortName(n.p.crop).toLowerCase()} i ${BOX[n.p.box].name}, omkring ${fmt(n.d)}.` : 'Inget att skörda.';
+  }
+  if (g === 'sa') { const n = planned()[0]; return n ? `Inget planerat i veckan. Nästa är ${shortName(n.crop).toLowerCase()}, ${fmt(n.start)}.` : 'Inget planerat. Såsäsongen ute börjar i april.'; }
+  return 'Inget som behöver göras.';
+}
+const seasonNote = () => ['Risk för nattfrost. Tåliga grödor kan sås ute, värmekrävande väntar till juni.', 'Frostrisken är i regel över. Värmekrävande grödor kan stå ute.', 'Vattna vid torka. Dags att så höstgrödor som pak choi och hösträttika.', 'Skördetid. Så de sista snabba bladgrödorna.', 'Skördetid. Ta in värmekrävande grödor före första frosten.', 'Vila. Grönkål, purjolök och jordärtskocka tål frost och kan skördas.'][periodIdx(S.date)];
+
+// ───────── Unified crop records (vegetables, berries, trees) ─────────
+// Berries and trees have no "perioder" in the data; the strip is read from the months at the start of their harvest text.
+function derivedPeriods(rec) {
+  const order = { juni: 1, juli: 2, augusti: 3, september: 4, oktober: 4 };
+  const m = (rec['skörd'].slice(0, 60).toLowerCase().match(/juni|juli|augusti|september|oktober/g) || []).map(x => order[x]);
+  const a = m[0] ?? 3, b = m[1] ?? a;
+  return PERIODS.map((_, i) => i === 5 ? { cls: 'vila', label: 'Vila' } : i >= a && i <= b ? { cls: 'skörda', label: 'Skörda' } : { cls: 'vårda', label: 'Vårda' });
+}
+const ITEMS = [
+  ...Object.entries(CROPS).map(([id, r]) => ({ id, kind: 'gronsak', cat: CAT_OF[id] || FAMILY_CAT[r.family] || 'blad', r, name: r.name, per: r.perioder })),
+  ...Object.entries(BERRIES).map(([id, r]) => ({ id, kind: 'bar', cat: 'bar', r, name: r.name, per: derivedPeriods(r) })),
+  ...Object.entries(FRUIT_TREES).map(([id, r]) => ({ id, kind: 'trad', cat: 'trad', r, name: r.name, per: derivedPeriods(r) }))
+].sort((a, b) => a.name.localeCompare(b.name, 'sv'));
+const ITEM = Object.fromEntries(ITEMS.map(x => [x.id, x]));
+const sowable = it => it.kind === 'gronsak' && /så|plantera/.test(it.per[periodIdx(S.date)].cls);
+const filterCount = () => (S.f.zone !== 'alla') + (S.f.maint !== 'alla') + (S.f.now ? 1 : 0);
+function filtered() {
+  const q = S.q.trim().toLowerCase(), f = S.f;
+  return ITEMS.filter(it => (S.prop === 'A' ? it.kind === S.seg : S.cat === 'alla' || it.cat === S.cat)
+    && (!q || it.name.toLowerCase().includes(q))
+    && (f.maint === 'alla' || it.r.maintenance === f.maint)
+    && (f.zone === 'alla' || (it.r.zone && (it.r.zone === f.zone || it.r.zone === 'valfri')))
+    && (!f.now || sowable(it)));
+}
+const strip = per => `<span class="strip" aria-hidden="true">${per.map((p, i) => `<i class="s-${p.cls}${i === periodIdx(S.date) ? ' now' : ''}"></i>`).join('')}</span>`;
+const growsIn = id => [...new Set(active().filter(p => p.crop === id).map(p => BOX[p.box].name))];
+const LEGEND = `<div class="legend"><span><i class="s-så"></i>Så</span><span><i class="s-plantera"></i>Plantera</span><span><i class="s-vårda"></i>Vårda</span><span><i class="s-skörda"></i>Skörda</span><span><i class="s-vila"></i>Vila</span></div>`;
+
+// ───────── Plot geometry ─────────
+// Image px → rotated 32.2° so the long axis is vertical, in decimetres (0.135 m/px).
+const GEO = (() => {
+  const a = 32.2 * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), rot = ([x, y]) => [(x * c - y * s) * 1.35, (x * s + y * c) * 1.35];
+  const outline = [[175, 19], [83, 93], [288, 453], [403, 347]].map(rot);
+  const ox = Math.min(...outline.map(p => p[0])), oy = Math.min(...outline.map(p => p[1])), sh = p => [p[0] - ox, p[1] - oy];
+  const o = outline.map(sh), poly = l => l.map(rot).map(sh);
+  const house = poly([[262, 231], [297, 226], [311, 258], [325, 266], [335, 298], [291, 322], [277, 292], [268, 286], [257, 246]]);
+  const shed = poly([[197, 207], [216, 201], [224, 230], [205, 236]]);
+  const [nw, sw, se] = [o[1], o[2], o[3]], len = Math.hypot(sw[0] - nw[0], sw[1] - nw[1]), u = [(sw[0] - nw[0]) / len, (sw[1] - nw[1]) / len], n = [u[1], -u[0]];
+  const at = (t, off) => [nw[0] + u[0] * t + n[0] * off, nw[1] + u[1] * t + n[1] * off], deg = Math.atan2(-u[0], u[1]) * 180 / Math.PI;
+  const pos = {}; for (let i = 0; i < 7; i++) pos['h' + (i + 1)] = at(30 + i * 19, 21);
+  [[76, 58], [108, 58], [76, 90], [108, 90]].forEach(([off, t], i) => { pos['s' + (i + 1)] = at(t, off + 6); });
+  const e = [se[0] - sw[0], se[1] - sw[1]], el = Math.hypot(...e), rn = [-e[1] / el, e[0] / el], ext = 60;
+  const r1 = [sw[0] - e[0] / el * ext, sw[1] - e[1] / el * ext], r2 = [se[0] + e[0] / el * ext, se[1] + e[1] / el * ext];
+  const road = [r1, r2, [r2[0] + rn[0] * 42, r2[1] + rn[1] * 42], [r1[0] + rn[0] * 42, r1[1] + rn[1] * 42]];
+  return { o, house, shed, pos, deg, road, at, w: Math.max(...o.map(p => p[0])), h: Math.max(...o.map(p => p[1])) };
+})();
+const pts = l => l.map(p => p.map(v => v.toFixed(1)).join(',')).join(' ');
+const mid = l => [0, 1].map(k => l.reduce((s, p) => s + p[k], 0) / l.length);
+function plotMarkup(big) {
+  const g = GEO, hc = mid(g.house), sc = mid(g.shed), txt = (x, y, t, cls, size) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" class="${cls}" font-size="${size}" text-anchor="middle" font-family="Inter,sans-serif" font-weight="600" fill="#3B2F1E">${t}</text>`;
+  const hedge = Array.from({ length: 16 }, (_, i) => { const p = g.at(22 + i * 8.7, 4.5); return `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="5.600"/>`; }).join('');
+  const boxes = BOXES.map(b => {
+    const [x, y] = g.pos[b.id], st = boxState(b.id);
+    return `<g class="mapbox${S.sel === b.id ? ' sel' : ''}" data-act="box" data-v="${b.id}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${g.deg.toFixed(2)})" role="button" aria-label="${b.name}, ${BOXSTATE[st][0].toLowerCase()}">
+      <rect x="-9.500" y="-9.500" width="19" height="19" fill="transparent"/><rect class="sq" x="-6" y="-6" width="12" height="12" rx="1.200" fill="${BOXSTATE[st][1]}" stroke="#6B4F2C" stroke-width="${big === 'thumb' ? 1 : 1.8}" vector-effect="non-scaling-stroke" ${st === 'empty' ? 'stroke-dasharray="4 3"' : ''}/>
+      <text class="nearl" y="2.500" font-size="7" text-anchor="middle" font-family="Inter,sans-serif" font-weight="700" fill="#2A2115">${b.n}</text></g>${big === 'thumb' ? '' : boxLabel(b, x, y)}`;
+  }).join('');
+  const hl = g.pos.h1, sl = g.pos.s1, sl2 = g.pos.s2;
+  return `<polygon points="${pts(g.road)}" fill="#CFC9BE"/><polygon points="${pts(g.o)}" fill="#DCE8CB" stroke="#8C7A5C" stroke-width="2" stroke-linejoin="round"/>
+    <g fill="#7FA06A">${hedge}</g><polygon points="${pts(g.house)}" fill="#D9B89F" stroke="#5A4530" stroke-width="2" stroke-linejoin="round"/><polygon points="${pts(g.shed)}" fill="#D9B89F" stroke="#5A4530" stroke-width="1.600" stroke-linejoin="round"/>
+    ${boxes}${txt(hl[0] + 1, hl[1] - 12, 'Häcken', 'nearl gl', 6)}${txt((sl[0] + sl2[0]) / 2, sl[1] - 12, 'Soliga', 'nearl gl', 6)}
+    ${txt(sc[0], sc[1] + 2, 'Bod', 'nearl', 6)}
+    ${big === 'thumb' ? '' : txt(hc[0], hc[1] + 5, 'Hus', 'far', 15) + txt(mid(g.road)[0], mid(g.road)[1] + 5, 'Väg', 'far', 15) + txt(sc[0] + 38, sc[1] + 5, 'Bod', 'far', 13) + txt((sl[0] + sl2[0]) / 2 + 4, sl[1] - 15, 'Soliga', 'far', 14) + txt(hl[0] + 24, hl[1] - 13, 'Häcken', 'far', 14)}`;
+}
+// Crop names next to the boxes, only drawn in the close-up view.
+function boxLabel(b, x, y) {
+  const n = active(b.id).map(p => shortName(p.crop).replace('Pimiento de ', '')), max = b.shade ? 2 : 1, t = n.length > max ? `${n.slice(0, max).join(', ')} +${n.length - max}` : n.join(', ');
+  const plan = !t && planned(b.id).find(sownSoon), label = t || (plan ? shortName(plan.crop) : '');
+  return label ? `<text class="nearl bl" x="${(b.shade ? x + 9.5 : x).toFixed(1)}" y="${(b.shade ? y + 1.8 : y + 13).toFixed(1)}" text-anchor="${b.shade ? 'start' : 'middle'}" font-size="5.2" font-family="Inter,sans-serif" font-weight="500" ${plan ? 'font-style="italic" fill="#665F56"' : 'fill="#3B2F1E"'}>${label}</text>` : '';
+}
+const plotSvg = big => `<svg class="plot farv" viewBox="-14 -10 ${(GEO.w + 28).toFixed(0)} ${(GEO.h + 52).toFixed(0)}" role="img" aria-label="Karta över tomten">${plotMarkup(big)}</svg>`;
+const NORTH = `<svg width="30" height="30" viewBox="0 0 30 30"><g transform="rotate(32.2 15 15)"><path d="M15 3l5 13h-10z" fill="#B3401E"/><path d="M15 27l5-11h-10z" fill="#B9B0A2"/></g></svg>`;
+
+// ───────── Shared render helpers ─────────
+function taskRow(t) {
+  const done = S.done.has(t.key), b = BOX[t.box];
+  const lead = S.prop === 'A' ? cropIcon(CAT_OF[t.crop]) : badge(b);
+  return `<div class="task${done ? ' done' : ''}"><button class="check" data-act="done" data-v="${t.key}" aria-pressed="${done}" aria-label="Klar: ${t.title}, ${b.name}"><i>${icon('check')}</i></button>
+    <button class="open" ${S.prop === 'A' ? `data-act="crop" data-v="${t.crop}"` : `data-act="mapbox" data-v="${t.box}"`}>${lead}<span class="txt"><span class="t" style="display:block">${t.title}</span><span class="m" style="display:block">${b.name} · ${t.why}</span></span>${S.prop === 'A' ? icon('chev', 'chev') : ''}</button></div>`;
+}
+const badge = b => `<span class="num" style="background:${BOXSTATE[boxState(b.id)][1]}"><span><small>${b.shade ? 'Häck' : 'Sol'}</small>${b.n}</span></span>`;
+function taskGroups() {
+  const T = tasks(), LIMIT = 4;
+  return Object.entries(GROUPS).map(([g, [label, ic]]) => {
+    const l = T[g], show = S.all.has(g) || l.length <= LIMIT + 1 ? l : l.slice(0, LIMIT), left = l.filter(t => !S.done.has(t.key)).length;
+    return `<section class="card grp g-${g}"><div class="grp-h">${icon(ic)}${label}<b>${l.length ? (left ? left + (left < l.length ? ' kvar' : ' st') : 'Klart') : ''}</b></div>
+      ${l.length ? show.map(taskRow).join('') : `<p class="empty">${emptyText(g)}</p>`}
+      ${show.length < l.length ? `<button class="more" data-act="all" data-v="${g}">Visa ${l.length - show.length} till</button>` : ''}</section>`;
+  }).join('');
+}
+function boxPill(id) {
+  const a = active(id).map(stageOf), rank = ['Skörda snarast', 'Redo att skörda', 'Skörda löpande', 'Växer', 'Gror'];
+  a.sort((x, y) => rank.indexOf(x.label) - rank.indexOf(y.label));
+  if (a.length) return `<span class="pill ${a[0].cls}">${a[0].label}</span>`;
+  const n = planned(id)[0];
+  return `<span class="pill ${n && sownSoon(n) ? 'p-sow' : 'p-rest'}">${n ? `${sowVerb(n)} ${fmt(n.start)}` : 'Ledig'}</span>`;
+}
+const dot = id => `<i class="dot" style="background:${BOXSTATE[boxState(id)][1]}"></i>`;
+const cropNames = id => active(id).map(p => shortName(p.crop)).join(', ');
+const boxSub = id => cropNames(id) || (planned(id)[0] ? shortName(planned(id)[0].crop) + ' planerad' : 'Inget odlas');
+const boxGrid = () => ['Häcken', 'Soliga'].map(g => `<h3 class="sub">${g === 'Häcken' ? 'Häcken, skugga' : 'Soliga, full sol'}</h3><div class="boxgrid">${BOXES.filter(b => b.group === g).map(b => `
+  <button class="boxcard" data-act="box" data-v="${b.id}"><span class="bn">${dot(b.id)}${b.name}</span><span class="bc">${cropNames(b.id) || `<span class="note">${planned(b.id)[0] ? shortName(planned(b.id)[0].crop) + ' planerad' : 'Inget odlas'}</span>`}</span>${boxPill(b.id)}</button>`).join('')}</div>`).join('');
+const LINK = `<a class="linkcard" href="tomt.html">${icon('karta')}<span class="tx"><b>Öppna kartprototypen</b>Separat sida där du ritar och flyttar på tomten.</span>${icon('chev', 'chev')}</a>`;
+const SETTINGS = `<div class="card"><button class="lrow" data-act="toast" data-v="Exempel: här skapas en backup-fil.">${icon('ner')}<span>Exportera backup<small>All data sparas bara på telefonen</small></span></button>
+  <button class="lrow" data-act="toast" data-v="Exempel: här väljer du en backup-fil.">${icon('upp')}<span>Importera backup<small>Ersätter det som finns i appen</small></span></button>
+  <button class="lrow" data-act="toast" data-v="Exempel: här anges plats eller latitud.">${icon('plats')}<span>Plats<small>Används för sol och skugga på kartan</small></span></button></div>`;
+const DEER = `<button class="lrow" data-act="deer">${icon('skydd')}<span>Skydd mot rådjur<small>Nät, dofter och inhägnad</small></span>${icon('chev', 'chev')}</button>`;
+
+// ───────── Screens: proposal A ─────────
+const A = {
+  idag() {
+    const T = tasks(), ready = BOXES.filter(b => boxState(b.id) === 'ready').length;
+    return `<header class="hdr top"><div style="flex:1"><h1>${cap(DAY[S.date.getDay()])} ${fmt(S.date)}</h1><p>${seasonNote()}</p></div><button class="iconbtn" data-act="settings" aria-label="Backup och inställningar">${icon('kugg')}</button></header>
+    <main class="scroll"><div class="pad"><div class="h2row"><h2>Att göra den här veckan</h2><span>v. ${weekNo(S.date)}</span></div>${taskGroups(T)}
+    <div class="h2row" style="margin-bottom:0"><h2>Mina odlingar</h2><span>${BOXES.length} lådor</span></div>${boxGrid()}
+    <button class="card teaser" data-act="tab" data-v="tomt">${plotSvg('thumb')}<span class="tx"><h2>Tomten</h2>${ready ? `${ready} av ${BOXES.length} lådor har något att skörda.` : 'Inget att skörda just nu.'} Se var lådorna ligger.</span>${icon('chev', 'chev')}</button></div></main>`;
+  },
+  tomt() {
+    const col = g => `<h3>${g}</h3><div>${BOXES.filter(b => b.group === g).map(b => `<button class="bxr" data-act="box" data-v="${b.id}">${dot(b.id)}<div><div class="t">${b.name}</div><div class="m">${boxSub(b.id)}</div></div></button>`).join('')}</div>`;
+    return `<header class="hdr"><h1>Tomt</h1></header><main class="scroll"><div class="pad"><div class="legend" style="margin-bottom:12px">${mapLegend()}</div>
+      <div class="tomt"><div class="mapcard">${plotSvg(true)}</div><div class="col">${col('Häcken')}${col('Soliga')}</div></div>${LINK}</div></main>`;
+  },
+  grodor() {
+    return `<header class="hdr"><h1>Grödor</h1></header><div class="tools"><div class="seg" role="group" aria-label="Typ">${[['gronsak', 'Grönsaker'], ['bar', 'Bär'], ['trad', 'Fruktträd']].map(([v, l]) => `<button data-act="seg" data-v="${v}" aria-pressed="${S.seg === v}">${l}</button>`).join('')}</div>${searchRow()}</div>
+      <main class="scroll"><div class="pad" id="croplist">${cropList()}</div></main>`;
+  },
+  dagbok() {
+    const evs = events().filter(e => S.diary === 'alla' || e.box === S.diary), by = new Map();
+    evs.forEach(e => { const k = `${cap(MON[e.date.getMonth()])} ${e.date.getFullYear()}`; by.set(k, [...(by.get(k) || []), e]); });
+    return `<header class="hdr"><h1>Dagbok</h1><button class="iconbtn" data-act="toast" data-v="Exempel: här skriver du en ny anteckning." aria-label="Ny anteckning">${icon('penna')}</button></header>
+      <div class="tools"><div class="chips">${[['alla', 'Alla lådor'], ...BOXES.map(b => [b.id, b.name])].map(([v, l]) => `<button class="chip" data-act="diary" data-v="${v}" aria-pressed="${S.diary === v}">${l}</button>`).join('')}</div></div>
+      <main class="scroll"><div class="pad" style="padding-top:4px">${[...by].map(([k, l]) => `<section><h2 class="month">${k}</h2>${l.map(evRow).join('')}</section>`).join('') || '<p class="empty">Inga anteckningar för den här lådan ännu.</p>'}</div></main>`;
+  }
+};
+const mapLegend = () => Object.values(BOXSTATE).map(([l, c]) => `<span><i style="background:${c};border:1.5px solid #6B4F2C"></i>${l}</span>`).join('');
+const searchRow = () => `<div class="srow"><label class="search">${icon('sok')}<input id="q" type="search" placeholder="Sök" aria-label="Sök gröda" autocomplete="off" enterkeyhint="search"></label><button class="fbtn" data-act="filter">${icon('kugg')}Filter${filterCount() ? `<em>${filterCount()}</em>` : ''}</button></div>`;
+const statusText = it => { const g = growsIn(it.id), l = it.per[periodIdx(S.date)].label; return g.length ? `${l} · <b>${g.join(', ')}</b>` : l; };
+const NOHIT = '<p class="empty">Ingen gröda matchar. Ändra sökordet eller filtret.</p>';
+function cropList() {
+  const l = filtered();
+  if (S.prop === 'A') return `<div style="margin:-2px 0 12px">${LEGEND}</div>${S.seg !== 'gronsak' ? `<div class="card" style="margin-bottom:12px">${DEER}</div>` : ''}${l.length ? `<div class="card">${l.map(it => `
+    <button class="crow" data-act="crop" data-v="${it.id}">${cropIcon(it.cat)}<span class="txt"><span class="t" style="display:block">${it.name}</span><span class="m" style="display:block">${statusText(it)}</span></span>${strip(it.per)}</button>`).join('')}</div>` : NOHIT}`;
+  const pi = periodIdx(S.date), cls = it => it.per[pi].cls, now = l.filter(it => /så|plantera|skörda/.test(cls(it))), rest = l.filter(it => !now.includes(it));
+  const mine = it => growsIn(it.id).length ? 0 : 1;
+  now.sort((a, b) => mine(a) - mine(b));
+  const card = it => { const c = cls(it), p = /så|plantera/.test(c) && /skörda/.test(c) ? ['p-harvest', 'Så, skörda'] : /så/.test(c) ? ['p-sow', 'Så'] : /plantera/.test(c) ? ['p-sow', 'Plantera'] : /skörda/.test(c) ? ['p-harvest', 'Skörda'] : /vårda/.test(c) ? ['p-tend', 'Vårda'] : ['p-rest', 'Vila'];
+    const g = growsIn(it.id); return `<button class="ccard" data-act="crop" data-v="${it.id}"><span class="top">${cropIcon(it.cat)}<span class="pill ${p[0]}">${p[1]}</span></span><span class="t">${it.name}</span><span class="m">${g.length ? `<b>${g.join(', ')}</b>` : MAINT[it.r.maintenance]}</span>${strip(it.per)}</button>`; };
+  const sec = (t, x) => x.length ? `<div class="h2row"><h2>${t}</h2><span>${x.length} st</span></div><div class="cgrid">${x.map(card).join('')}</div>` : '';
+  return l.length ? LEGEND + sec('Aktuellt nu', now) + sec('Övriga', rest) : NOHIT;
+}
+function events() {
+  const ev = LOG.map(e => ({ ...e }));
+  for (const p of PLANTINGS) {
+    const n = shortName(p.crop);
+    ev.push({ box: p.box, date: p.start, kind: 'sow', title: `${sowVerb(p) === 'Så' ? 'Sådde' : 'Planterade'} ${n.toLowerCase()}`, note: '', crop: p.crop });
+    if (p.end) ev.push({ box: p.box, date: p.end, kind: 'harvest', title: n, note: p.note, crop: p.crop, d: days(p.start, p.end) });
+  }
+  return ev.filter(e => e.date <= S.date).sort((a, b) => b.date - a.date);
+}
+const EVK = { sow: ['grodd', 'p-sow'], harvest: ['korg', 'p-harvest'], note: ['penna', 'p-rest'] };
+const evRow = e => `<div class="ev"><span class="b ${EVK[e.kind][1]}">${icon(EVK[e.kind][0])}</span><div class="tx"><div class="t">${e.kind === 'harvest' ? 'Skördade ' + e.title.toLowerCase() : e.title}</div><div class="m">${fmt(e.date)} · ${BOX[e.box].name}${e.d ? ` · ${e.d} dagar i lådan` : ''}</div>${e.note ? `<div class="n">${e.note}</div>` : ''}</div></div>`;
+
+// ───────── Screens: proposal B ─────────
+const B = {
+  karta() {
+    const T = tasks();
+    return `<main class="stage near" id="stage"><svg id="map" aria-label="Karta över tomten"><g id="mapg">${plotMarkup(true)}</g></svg>
+      <div class="mtop"><div class="mcard"><h1>${cap(DAY[S.date.getDay()])} ${fmt(S.date)}</h1><div class="legend">${mapLegend()}</div></div><button class="mbtn" data-act="mapview">${icon('ut')}<span></span></button></div><div class="north">${NORTH}</div>
+      <section id="bs" aria-label="Veckan och lådorna"><button class="grab" data-act="snapnext" aria-label="Visa mer eller mindre"><h2>Den här veckan</h2><p>${T.skord.length} att skörda · ${T.sa.length} att så · ${T.skot.length} att sköta</p></button>
+      <div class="seg" role="group">${[['gora', 'Att göra'], ['lador', 'Lådor']].map(([v, l]) => `<button data-act="list" data-v="${v}" aria-pressed="${S.list === v}">${l}</button>`).join('')}</div><div class="scroll">${S.list === 'gora' ? `<p class="note" style="margin-bottom:12px">${seasonNote()}</p>${taskGroups()}` : boxRows()}</div></section></main>`;
+  },
+  grodor() {
+    return `<header class="plainhdr"><h1>Grödor</h1></header><div class="tools" style="padding-top:0">${searchRow()}<div class="chips">${[['alla', 'Alla'], ...Object.entries(CATS).map(([k, v]) => [k, v[0]])].map(([v, l]) => `<button class="chip" data-act="cat" data-v="${v}" aria-pressed="${S.cat === v}">${l}</button>`).join('')}</div></div>
+      <main class="scroll"><div class="pad" id="croplist">${cropList()}</div></main>`;
+  },
+  dagbok() {
+    const evs = events().filter(e => S.diary === 'alla' || e.box === S.diary);
+    return `<header class="plainhdr"><h1>Dagbok</h1></header><main class="scroll"><div class="pad" style="padding-top:4px"><div class="h2row"><h2>Säsongen ${S.date.getFullYear()}</h2></div>${gantt()}
+      <div class="legend" style="margin-top:10px"><span><i style="background:#F1C5A2"></i>Skördad</span><span><i style="background:linear-gradient(90deg,#A5CE88 50%,#DCECCF 50%)"></i>Växer</span><span><i style="background:#fff;border:1.5px dashed #9A9183"></i>Planerad</span><span><i style="width:3px;background:var(--soil)"></i>Idag</span></div>
+      <div class="h2row"><h2>${S.diary === 'alla' ? 'Senaste händelserna' : BOX[S.diary].name}</h2>${S.diary === 'alla' ? '' : `<button class="btn sec" style="min-height:44px;font-size:15px" data-act="diary" data-v="alla">Visa alla</button>`}</div>${evs.slice(0, S.diary === 'alla' ? 12 : 99).map(evRow).join('') || '<p class="empty">Inga händelser ännu.</p>'}</div></main>`;
+  },
+  mer() {
+    return `<header class="plainhdr"><h1>Mer</h1></header><main class="scroll"><div class="pad" style="padding-top:4px"><h3 class="sub" style="margin-top:0">Data och inställningar</h3>${SETTINGS}<h3 class="sub">Råd</h3><div class="card">${DEER}</div><h3 class="sub">Redigera tomten</h3>${LINK.replace('linkcard"', 'linkcard" style="margin-top:0"')}</div></main>`;
+  }
+};
+const boxRows = () => ['Häcken', 'Soliga'].map(g => `<h3 class="sub" style="margin-top:${g === 'Häcken' ? 0 : 18}px">${g}</h3><div class="card">${BOXES.filter(b => b.group === g).map(b => `<button class="crow" data-act="mapbox" data-v="${b.id}">${badge(b)}<span class="txt"><span class="t" style="display:block">${b.name}</span><span class="m" style="display:block">${boxSub(b.id)}</span></span>${boxPill(b.id)}</button>`).join('')}</div>`).join('');
+function gantt() {
+  const y = S.date.getFullYear(), a = new Date(y, 3, 1), z = new Date(y, 10, 1), tot = days(a, z), x = d => Math.max(0, Math.min(100, days(a, d) / tot * 100)), today = x(S.date);
+  const rows = BOXES.map(b => {
+    const lanes = [], bars = PLANTINGS.filter(p => p.box === b.id).sort((m, n) => m.start - n.start).map(p => {
+      let l = lanes.findIndex(t => t <= p.start); if (l < 0) l = lanes.length; lanes[l] = p.end || z;
+      const cls = p.start > S.date ? 'plan' : p.end && p.end <= S.date ? 'old' : 'act';
+      // Growing and planned crops get an estimated end from the growth data; only harvested ones have a real one.
+      const est = addDays(p.start, stageOf(p).max), stop = cls === 'old' ? p.end : cls === 'act' && est < S.date ? S.date : est;
+      const from = x(p.start), wide = Math.max(3, x(stop) - from), past = cls === 'act' ? Math.min(100, (today - from) / wide * 100) : 0;
+      return `<span class="gb ${cls}" style="left:${from}%;width:${wide}%;top:${12 + l * 26}px;${cls === 'act' ? `background:linear-gradient(90deg,#A5CE88 ${past}%,#DCECCF ${past}%)` : ''}${wide < 22 ? ';overflow:visible' : ''}">${shortName(p.crop)}</span>`;
+    });
+    return `<button class="gr" data-act="diary" data-v="${b.id}" ${S.diary === b.id ? 'style="background:#F1F6EA"' : ''} aria-label="Visa händelser för ${b.name}"><span class="l">${b.name}</span><span class="lanes" style="height:${20 + Math.max(1, lanes.length) * 26}px">${bars.join('')}</span></button>`;
+  }).join('');
+  const mons = ['Apr', 'Maj', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt'].map((m, i) => `<span style="flex:${[30, 31, 30, 31, 31, 30, 31][i]}">${m}</span>`).join('');
+  return `<div class="gantt"><div class="gm"><div></div><div>${mons}</div></div>${rows}${S.date >= a && S.date < z ? `<i class="gt" style="left:calc(78px + (100% - 78px) * ${today / 100});top:33px"></i>` : ''}</div>`;
+}
+
+// ───────── Crop detail (A: page with one long scroll; B: sheet with tabs) ─────────
+const SECT = [['oversikt', 'Översikt'], ['skotsel', 'Skötsel'], ['problem', 'Problem'], ['skord', 'Skörd']];
+function detailSections(it) {
+  const r = it.r, pi = periodIdx(S.date), veg = it.kind === 'gronsak', g = r.growth, mine = veg ? active().filter(p => p.crop === it.id) : [];
+  const plant = veg ? r.plantering : { titel: 'Plantering', text: r.plantering };
+  const names = l => l.map(id => CROP_LABELS[id] || ({ jordgubbar: 'Jordgubbar', salladslok: 'Salladslök' })[id] || id).join(', ');
+  const fact = (k, v) => v ? `<div><dt>${k}</dt><dd>${v}</dd></div>` : '', ul = l => `<ul>${l.map(x => `<li>${x}</li>`).join('')}</ul>`;
+  const facts = veg ? [['Läge', ZONE[r.zone]], ['Skötsel', MAINT[r.maintenance]], ['Gror efter', g.germinateDays ? g.germinateDays.join('–') + ' dagar' : 'Köps eller sätts'], ['Skörd efter', g.harvestDays.join('–') + ' dagar']] : [['Skötsel', MAINT[r.maintenance]], ['Skörd', it.per.map((p, i) => p.cls === 'skörda' ? PERIODS[i] : 0).filter(Boolean).join(', ')]];
+  const mineHtml = mine.map(p => { const s = stageOf(p); return `<div class="pl" style="margin:0 0 10px"><div class="pl-h"><span class="txt"><span class="t">${BOX[p.box].name}</span><span class="m" style="display:block">Dag ${s.d}, ${sowVerb(p) === 'Så' ? 'sådd' : 'planterad'} ${fmt(p.start)}</span></span><span class="pill ${s.cls}">${s.label}</span></div></div>`; }).join('');
+  return {
+    oversikt: `${mineHtml ? `<h3>Hos dig nu</h3>${mineHtml}<div style="height:10px"></div>` : ''}<dl class="facts">${facts.map(f => fact(...f)).join('')}</dl>
+      <h3>Säsong</h3><div class="season">${it.per.map((p, i) => `<div class="t-${p.cls}${i === pi ? ' now' : ''}"><small>${PERIODS[i]}${i === pi ? ' · nu' : ''}</small>${p.label}</div>`).join('')}</div>
+      <h3>${plant.titel}</h3><p>${plant.text}</p>${r.sorter ? `<h3>Sorter</h3>${ul(r.sorter.map(s => `<b>${s.namn}</b>, ${s.beskrivning}`))}` : ''}
+      ${r.companionGood?.length || r.companionBad?.length ? `<h3>Grannar</h3>${r.companionGood?.length ? `<p><b>Trivs med:</b> ${names(r.companionGood)}</p>` : ''}${r.companionBad?.length ? `<p><b>Undvik nära:</b> ${names(r.companionBad)}</p>` : ''}` : ''}
+      ${r.family ? `<h3>Växtföljd</h3><p>${FAMILY[r.family] || r.family}. ${FEEDER[r.feederType] || ''}</p>` : ''}<p class="tip"><b>Tips:</b> ${r.tips}</p>`,
+    skotsel: `${ul(r.skotsel)}${r.vattning ? `<h3>Vattning</h3><p>${r.vattning}</p>` : ''}`,
+    problem: (r.problem || []).map(p => `<article class="prob"><h3>${p.symptom}</h3><dl><dt>Orsak</dt><dd>${p.orsak}</dd><dt>Gör så här</dt><dd class="fix">${p.atgard}</dd></dl></article>`).join('') || '<p>Inga vanliga problem är noterade.</p>',
+    skord: `<p>${r['skörd']}</p>${mine.length ? `<h3>Beräknad skörd hos dig</h3>${ul(mine.map(p => { const s = stageOf(p); return `<b>${BOX[p.box].name}:</b> ${fmt(addDays(p.start, s.min))}–${fmt(addDays(p.start, s.max))}`; }))}` : ''}`
+  };
+}
+let spyLock = 0;
+function openCrop(id, sect) {
+  const it = ITEM[id]; if (!it) { showError('Okänd gröda: ' + id); return; }
+  const el = $('detail'), page = S.prop === 'A', sec = detailSections(it);
+  el.className = `sheet ${page ? 'page' : 'asheet'}`; el.dataset.id = id;
+  const head = `<div class="tx"><h2>${it.name}</h2><p>${it.r.sub}</p></div>`;
+  const nav = `<nav class="dnav" aria-label="Avsnitt">${SECT.map(([k, l]) => `<button data-act="sect" data-v="${k}">${l}</button>`).join('')}</nav>`;
+  const wrap = ([k, l]) => `<section class="dsec" id="sec-${k}">${page ? `<h2>${l}</h2>` : ''}${sec[k]}</section>`;
+  el.innerHTML = page
+    ? `<div class="d-h"><button class="iconbtn" data-act="closedetail" aria-label="Tillbaka">${icon('back')}</button>${head}</div>${nav}<div class="scroll">${SECT.map(wrap).join('')}<div style="height:40px"></div></div>`
+    : `<div class="grab"><div class="d-h">${cropIcon(it.cat)}${head}<button class="iconbtn" data-act="closedetail" aria-label="Stäng">${icon('x')}</button></div></div>${nav}<div class="scroll"></div>`;
+  el._sec = sec; el.offsetWidth; el.classList.add('on'); $('detail-scrim').classList.toggle('on', !page);
+  if (page) el.querySelector('.scroll').addEventListener('scroll', spy, { passive: true }); else dragToClose(el, closeDetail);
+  goSect(sect || 'oversikt', false);
+}
+const markSect = k => document.querySelectorAll('.dnav button').forEach(b => b.setAttribute('aria-current', b.dataset.v === k));
+function goSect(k, smooth = true) {
+  const el = $('detail'), sc = el.querySelector('.scroll');
+  if (el.classList.contains('page')) { spyLock = Date.now() + 600; sc.scrollTo({ top: k === 'oversikt' ? 0 : $('sec-' + k).offsetTop - sc.offsetTop + 8, behavior: smooth ? 'smooth' : 'auto' }); }
+  else { sc.innerHTML = `<section class="dsec">${el._sec[k]}</section><div style="height:calc(24px + var(--sab))"></div>`; sc.scrollTop = 0; }
+  markSect(k);
+}
+function spy(e) {
+  if (Date.now() < spyLock) return;
+  const sc = e.target; let cur = 'oversikt';
+  for (const [k] of SECT) if ($('sec-' + k).offsetTop - sc.offsetTop <= sc.scrollTop + 60) cur = k;
+  if (sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 4) cur = 'skord';
+  markSect(cur);
+}
+function closeDetail() { $('detail').classList.remove('on'); $('detail-scrim').classList.remove('on'); }
+
+// ───────── Bottom sheets ─────────
+function openSheet(title, body, foot = '') {
+  const el = $('sheet');
+  el.innerHTML = `<div class="grab"><div class="sh-h"><h2>${title}</h2><button class="iconbtn" data-act="closesheet" aria-label="Stäng">${icon('x')}</button></div></div><div class="scroll">${body}</div>${foot ? `<div class="sheet-foot">${foot}</div>` : ''}`;
+  el.offsetWidth; el.classList.add('on'); $('sheet-scrim').classList.add('on'); dragToClose(el, closeSheet);
+}
+function closeSheet() {
+  $('sheet').classList.remove('on'); $('sheet-scrim').classList.remove('on');
+  $('sheet').classList.remove('low'); $('sheet-scrim').classList.remove('clear');
+  if (S.sel) { S.sel = null; if ($('stage')) fitMap(true); document.querySelectorAll('.mapbox.sel').forEach(x => x.classList.remove('sel')); }
+}
+function dragToClose(el, close) {
+  const g = el.querySelector('.grab'); let y0 = null;
+  g.onpointerdown = e => { if (e.target.closest('button')) return; y0 = e.clientY; g.setPointerCapture(e.pointerId); el.style.transition = 'none'; };
+  g.onpointermove = e => { if (y0 !== null) el.style.transform = `translateY(${Math.max(0, e.clientY - y0)}px)`; };
+  g.onpointerup = g.onpointercancel = e => { if (y0 === null) return; const dy = e.clientY - y0; y0 = null; el.style.transition = el.style.transform = ''; if (dy > 90) close(); };
+}
+function openBox(id) {
+  const b = BOX[id]; if (!b) { showError('Okänd låda: ' + id); return; }
+  S.sel = id; document.querySelectorAll('#mapg .mapbox').forEach(x => x.classList.toggle('sel', x.dataset.v === id));
+  const pl = active(id), next = planned(id), hist = events().filter(e => e.box === id && e.kind !== 'sow').slice(0, 4);
+  const block = p => {
+    const s = stageOf(p), max = Math.max(s.max, s.d), pc = v => Math.min(100, v / max * 100);
+    return `<div class="pl"><button class="pl-h" data-act="crop" data-v="${p.crop}">${cropIcon(CAT_OF[p.crop])}<span class="txt"><span class="t" style="display:block">${shortName(p.crop)}</span><span class="m">Dag ${s.d}</span></span><span class="pill ${s.cls}">${s.label}</span>${icon('chev', 'chev')}</button>
+      <div class="prog"><u style="width:${pc(s.d)}%"></u><s style="left:${pc(s.min)}%;width:${pc(s.max) - pc(s.min)}%"></s><i style="left:${pc(s.d)}%"></i></div><div class="progl"><span>${fmt(p.start)}</span><span>Skörd ${fmt(addDays(p.start, s.min))}–${fmt(addDays(p.start, s.max))}</span></div>
+      <div class="btnrow"><button class="btn ${s.status === 'ready' ? 'prim' : 'sec'}" data-act="toast" data-v="Exempel: ${shortName(p.crop)} i ${b.name} skulle markeras som skördad.">${icon('korg')}Skörda</button><button class="btn sec" data-act="toast" data-v="Exempel: en anteckning om ${shortName(p.crop).toLowerCase()} skulle sparas i dagboken.">${icon('penna')}Logga</button></div></div>`;
+  };
+  const fits = ITEMS.filter(it => sowable(it) && (it.r.zone === (b.shade ? 'skugga' : 'sol') || it.r.zone === 'valfri')).slice(0, 6);
+  openSheet(b.name, `<p class="note" style="margin:-4px 0 14px">1,2 × 1,2 m · ${b.shade ? 'Skugga vid häcken' : 'Full sol'}</p>${pl.map(block).join('')}
+    ${!pl.length ? `<p style="margin-bottom:12px">Lådan är ledig.${fits.length ? ' Det här går att så eller plantera nu i det läget:' : ' Inget kan sås ute just nu i det läget.'}</p><div class="opts" style="margin-bottom:8px">${fits.map(it => `<button class="chip" data-act="crop" data-v="${it.id}">${shortName(it.id)}</button>`).join('')}</div>` : ''}
+    ${next.length ? `<h3 class="sub">Planerat</h3><div class="card">${next.map(p => `<button class="crow" data-act="crop" data-v="${p.crop}">${cropIcon(CAT_OF[p.crop])}<span class="txt"><span class="t" style="display:block">${shortName(p.crop)}</span><span class="m">${sowVerb(p)} ${fmt(p.start)}</span></span>${icon('chev', 'chev')}</button>`).join('')}</div>` : ''}
+    ${hist.length ? `<h3 class="sub">Historik</h3>${hist.map(evRow).join('')}` : ''}`);
+  // In B the map stays visible: the selected box is moved into the strip above the sheet.
+  const onMap = S.prop === 'B' && S.tab.B === 'karta';
+  $('sheet').classList.toggle('low', onMap); $('sheet-scrim').classList.toggle('clear', onMap);
+  if (onMap) { const st = $('stage'), [x, y] = GEO.pos[id], vis = $('app').clientHeight * .36; if (M.s < 1.5) { S.beds = true; fitMap(false); } M.y = 70 + (vis - 70) / 2 - y * M.s; if (x * M.s + M.x < 40 || x * M.s + M.x > st.clientWidth - 40) M.x = st.clientWidth / 2 - x * M.s; applyMap(true); }
+}
+function openFilter() {
+  const only = S.prop === 'A' && S.seg !== 'gronsak', opt = (k, l) => `<div class="opts">${l.map(([v, t]) => `<button class="chip" data-act="f" data-k="${k}" data-v="${v}" aria-pressed="${S.f[k] === v}">${t}</button>`).join('')}</div>`;
+  openSheet('Filter', `${only ? '' : `<h3 class="sub" style="margin-top:0">Läge</h3>${opt('zone', [['alla', 'Alla'], ['sol', 'Sol'], ['skugga', 'Skugga']])}`}
+    <h3 class="sub">Skötsel</h3>${opt('maint', [['alla', 'Alla'], ['latt', 'Lättskött'], ['medel', 'Medel'], ['krav', 'Kräver omsorg']])}
+    ${only ? '<p class="note" style="margin:16px 0 8px">Uppgifter om läge och såtid finns bara för grönsaker.</p>' : `<button class="switch" role="switch" aria-checked="${S.f.now}" data-act="fnow"><span>Så eller plantera nu<small>Visar det som passar i ${['april–maj', 'juni', 'juli', 'augusti', 'september–oktober', 'november–mars'][periodIdx(S.date)]}</small></span><i></i></button>`}<div style="height:8px"></div>`,
+  `<div class="btnrow"><button class="btn sec" style="flex:0 1 110px" data-act="fclear">Rensa</button><button class="btn prim" data-act="closesheet">Visa ${filtered().length} ${filtered().length === 1 ? 'gröda' : 'grödor'}</button></div>`);
+}
+// Berries and trees lack zone and sowing data, so those filters are dropped where they would always give an empty list.
+function dropUnusableFilters() { if (S.prop === 'A' && S.seg !== 'gronsak') { S.f.zone = 'alla'; S.f.now = false; } }
+let toastT;
+function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); }
+
+// ───────── Map screen (B): view, pan/pinch and the three-step sheet ─────────
+const M = { s: 1, x: 0, y: 0 };
+const snapH = () => { const h = $('stage').clientHeight; return { peek: document.querySelector('#bs .grab').offsetHeight, half: Math.round(h * .52), full: h - 26 }; };
+const applyMap = anim => { const g = $('mapg'); g.classList.toggle('anim', !!anim); g.style.transform = `translate(${M.x}px,${M.y}px) scale(${M.s})`; const near = M.s > 1.5; $('stage').classList.toggle('near', near); $('stage').classList.toggle('midv', near && M.s < 2.2); $('stage').classList.toggle('farv', !near); };
+function fitMap(anim) {
+  const st = $('stage'), w = st.clientWidth, h = st.clientHeight, sheet = snapH()[S.snap === 'full' ? 'half' : S.snap], p = GEO.pos;
+  const v = S.beds ? [p.h1[0] - 20, p.h1[1] - 22, p.s2[0] + 16, p.h7[1] + 12] : [-6, -6, GEO.w + 6, GEO.h + 32], top = S.snap === 'peek' ? 104 : 62, pad = 12, aw = w - 2 * pad, ah = h - sheet - top - pad;
+  M.s = Math.min(aw / (v[2] - v[0]), ah / (v[3] - v[1])); M.x = pad + (aw - (v[2] - v[0]) * M.s) / 2 - v[0] * M.s; M.y = top + (ah - (v[3] - v[1]) * M.s) / 2 - v[1] * M.s;
+  applyMap(anim); document.querySelector('.mbtn span').textContent = S.beds ? 'Hela tomten' : 'Odlingarna'; document.querySelector('.north').style.bottom = sheet + 12 + 'px';
+}
+function setSnap(n, anim = true) {
+  if (S.prop !== 'B' || S.tab.B !== 'karta') return;
+  S.snap = n; $('stage').dataset.snap = n; const bs = $('bs'); bs.classList.toggle('anim', anim); bs.style.height = snapH()[n] + 'px'; fitMap(anim);
+}
+function wireMap() {
+  setSnap(S.snap, false);
+  const svg = $('map'), pt = new Map(); let moved = false, start = null;
+  const rect = () => svg.getBoundingClientRect();
+  svg.addEventListener('pointerdown', e => { if (!pt.size) moved = false; pt.set(e.pointerId, [e.clientX, e.clientY]); start = [e.clientX, e.clientY]; });
+  svg.addEventListener('pointermove', e => {
+    const o = pt.get(e.pointerId); if (!o) return;
+    const n = [e.clientX, e.clientY];
+    if (!moved && pt.size === 1 && Math.hypot(n[0] - start[0], n[1] - start[1]) < 7) return;
+    if (!moved) { moved = true; svg.setPointerCapture(e.pointerId); }
+    if (pt.size === 1) { M.x += n[0] - o[0]; M.y += n[1] - o[1]; }
+    else {
+      const q = [...pt].find(([id]) => id !== e.pointerId)[1], r = rect(), k0 = Math.hypot(o[0] - q[0], o[1] - q[1]) || 1, k = Math.hypot(n[0] - q[0], n[1] - q[1]) / k0, s = Math.max(.6, Math.min(8, M.s * k)), f = s / M.s;
+      const c0 = [(o[0] + q[0]) / 2 - r.left, (o[1] + q[1]) / 2 - r.top], c1 = [(n[0] + q[0]) / 2 - r.left, (n[1] + q[1]) / 2 - r.top];
+      M.x = c1[0] - (c0[0] - M.x) * f; M.y = c1[1] - (c0[1] - M.y) * f; M.s = s;
+    }
+    // Keep part of the plot on screen so it cannot be lost by dragging.
+    const w = svg.clientWidth, h = svg.clientHeight; M.x = Math.min(w - 80, Math.max(80 - GEO.w * M.s, M.x)); M.y = Math.min(h - 200, Math.max(140 - GEO.h * M.s, M.y));
+    pt.set(e.pointerId, n); applyMap(false);
+  });
+  const up = e => { pt.delete(e.pointerId); }; svg.addEventListener('pointerup', up); svg.addEventListener('pointercancel', up);
+  svg.addEventListener('click', e => { if (moved) { e.stopPropagation(); moved = false; } }, true);
+  const bs = $('bs'), g = bs.querySelector('.grab'); let d = null, dragged = false;
+  g.addEventListener('pointerdown', e => { d = { y: e.clientY, h: bs.offsetHeight, t: Date.now() }; dragged = false; g.setPointerCapture(e.pointerId); });
+  g.addEventListener('pointermove', e => { if (!d) return; const dy = d.y - e.clientY; if (Math.abs(dy) > 6) dragged = true; if (dragged) { bs.classList.remove('anim'); const s = snapH(); bs.style.height = Math.max(s.peek, Math.min(s.full, d.h + dy)) + 'px'; } });
+  const end = e => { if (!d) return; const s = snapH(), v = (d.y - e.clientY) / Math.max(1, Date.now() - d.t) * 1000, target = bs.offsetHeight + (dragged ? v * .15 : 0); d = null; if (dragged) setSnap(Object.keys(s).sort((a, b) => Math.abs(s[a] - target) - Math.abs(s[b] - target))[0]); };
+  g.addEventListener('pointerup', end); g.addEventListener('pointercancel', end);
+  g.addEventListener('click', e => { if (dragged) { e.stopPropagation(); dragged = false; } }, true);
+}
+
+// ───────── Render and events ─────────
+const $ = id => document.getElementById(id);
+const TABS = { A: [['idag', 'Idag', 'idag'], ['tomt', 'Tomt', 'karta'], ['grodor', 'Grödor', 'blad'], ['dagbok', 'Dagbok', 'bok']], B: [['karta', 'Karta', 'karta'], ['grodor', 'Grödor', 'blad'], ['dagbok', 'Dagbok', 'bok'], ['mer', 'Mer', 'mer']] };
+function render(keepScroll) {
+  const app = $('app'), old = app.querySelector('#screen .scroll'), top = keepScroll && old ? old.scrollTop : 0, oldChips = app.querySelector('#screen .chips'), left = keepScroll && oldChips ? oldChips.scrollLeft : 0, tab = S.tab[S.prop];
+  app.className = S.prop.toLowerCase();
+  if (!$('screen')) app.innerHTML = `<div id="screen" style="flex:1;min-height:0;display:flex;flex-direction:column"></div><nav class="tabbar"></nav><div class="scrim" id="sheet-scrim" data-act="closesheet"></div><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div><div class="scrim" id="detail-scrim" data-act="closedetail"></div><div class="sheet" id="detail" role="dialog" aria-modal="true"></div><div id="toast" role="status"></div>`;
+  $('screen').innerHTML = (S.prop === 'A' ? A : B)[tab]();
+  app.querySelector('.tabbar').innerHTML = TABS[S.prop].map(([k, l, i]) => `<button data-act="tab" data-v="${k}" ${k === tab ? 'aria-current="page"' : ''}>${icon(i)}${l}</button>`).join('');
+  document.querySelectorAll('#chrome .ab button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === S.prop));
+  if (S.prop === 'B' && tab === 'karta') wireMap();
+  const sc = app.querySelector('#screen .scroll'); if (sc) sc.scrollTop = top;
+  const ch = app.querySelector('#screen .chips'); if (ch) ch.scrollLeft = left;
+  if ($('q')) { $('q').value = S.q; $('q').addEventListener('input', e => { S.q = e.target.value; $('croplist').innerHTML = cropList(); app.querySelector('#screen .scroll').scrollTop = 0; }); }
+}
+const closeAll = () => { closeSheet(); closeDetail(); };
+const ACT = {
+  prop(v) { closeAll(); S.prop = v; S.q = ''; dropUnusableFilters(); render(); },
+  tab(v) { closeAll(); S.tab[S.prop] = v; render(); },
+  crop: v => openCrop(v), box: v => openBox(v),
+  // From the list in B: bring the map into view first, then open the box.
+  mapbox(v) { if (S.snap === 'full') setSnap('half'); openBox(v); },
+  done(v) { S.done.has(v) ? S.done.delete(v) : S.done.add(v); render(true); }, all(v) { S.all.add(v); render(true); },
+  seg(v) { S.seg = v; dropUnusableFilters(); render(); }, cat(v) { S.cat = v; render(true); document.querySelector('#screen .scroll').scrollTop = 0; }, diary(v) { S.diary = v; render(true); if (S.prop === 'A') document.querySelector('#screen .scroll').scrollTop = 0; },
+  filter: openFilter, f(v, el) { S.f[el.dataset.k] = v; render(); openFilter(); }, fnow() { S.f.now = !S.f.now; render(); openFilter(); }, fclear() { S.f = { zone: 'alla', maint: 'alla', now: false }; render(); openFilter(); },
+  closesheet: closeSheet, closedetail: closeDetail, toast, sect: v => goSect(v), settings: () => openSheet('Backup och inställningar', SETTINGS), deer: () => openSheet('Skydd mot rådjur', `<p>${DEER_GENERAL_TIP}</p>`),
+  list(v) { S.list = v; if (S.snap === 'peek') S.snap = 'half'; render(); }, mapview() { S.beds = !S.beds; fitMap(true); }, snapnext() { setSnap({ peek: 'half', half: 'full', full: 'peek' }[S.snap]); }
+};
+document.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (el) ACT[el.dataset.act](el.dataset.v, el); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('detail').classList.contains('on')) closeDetail(); else closeSheet(); } });
+// iOS ignores user-scalable=no for pinch gestures; without this the whole page zooms.
+document.addEventListener('gesturestart', e => e.preventDefault());
+$('datesel').addEventListener('change', e => { closeAll(); S.date = D(e.target.value); S.all.clear(); render(); });
+window.addEventListener('resize', () => { if (S.prop === 'B' && S.tab.B === 'karta') setSnap(S.snap, false); });
+
+// Scripting API for screenshots.
+window.__proto = {
+  proposal: v => ACT.prop(v), tab: v => ACT.tab(v), crop: (id, section) => openCrop(id, section), box: openBox, snap: v => setSnap(v, false), filter: openFilter, act: (n, v) => ACT[n](v),
+  date(s) { S.date = D(s); $('datesel').value = s; render(); }, scroll(y) { const l = [...document.querySelectorAll('#detail.on .scroll,#sheet.on .scroll,#screen .scroll')]; const el = document.querySelector('#detail.on .scroll') || document.querySelector('#sheet.on .scroll') || l[0]; el.scrollTop = y; return [el.scrollTop, el.scrollHeight, el.clientHeight]; }, state: S, tasks
+};
+render();
+</script>
+</body>
+</html>
