@@ -64,6 +64,11 @@ Beslut som gäller för projektet. Nya beslut läggs sist och får nästa B-numm
 - **B29. Visning och test.** `?demo=uppland|tom|utan-odling|v2` visar exempeldata utan att röra det som är sparat. `?datum=ÅÅÅÅ-MM-DD` låter appen räkna med ett annat datum och säger det i en remsa. Självtester: `/?test=1` (appen) och `prototyp/karta-demo.html?test=1` (kartan), båda på egen lagring. Etiketter för växtfamilj och näringskrav ligger i `js/etiketter.js`.
 - **B30. Tomtkod.** Användarens tomt hämtas under Inställningar → Tomt och mått → Hämta färdig tomt med koden `uppland-2000` (B18).
 
+## Tillägg efter ombyggnaden (27 dec 2026)
+
+- **B31. Grödgrupper i grödväljaren.** Under sökrutan i "Lägg till gröda" ligger en rad med grupperna Alla, Rotfrukter, Bladgrönt, Kål, Fruktgrönsaker, Baljväxter, Lök och Örter. Raden är en enda rad som rullas i sidled. En grupp i taget, Alla är förvald när bladet öppnas, och gruppen kombineras med sökningen. Ordningen kommer från `CATEGORIES` i `js/etiketter.js`. Knapparna ser 38 px höga ut men har 44 px tryckyta.
+- **B32. Grus och häck ritas med fingret.** Användaren godkände 27 dec 2026 ett ritläge för långsmala objekt: ett finger drar en mittlinje som får en bredd, två fingrar flyttar och zoomar. Det gäller grus/gång och häck. Bredden är förvald 1,0 m för grus och 0,8 m för häck och går att ändra efteråt, liksom linjens punkter. Dagens rektanglar finns kvar ("Rak bit i stället") och befintliga objekt lämnas orörda. Grusytor ritas även i fortsättningen med fri form (B27). Skäl till mittlinje i stället för fri målning: ett finger täcker 2–3 m på kartan när hela tomten syns, och en linje med bredd går att justera i efterhand.
+
 ## Nästa steg
 
 Läge 26 dec 2026: ombyggnaden (B14, B17, B19) är klar och sammanslagen med `main`. Kontrollerna ger 0 fel: `node verktyg/test.js`, `node verktyg/karta-koll.js`, `node verktyg/kontroll-grodor.js`, samt självtesterna i B29.
