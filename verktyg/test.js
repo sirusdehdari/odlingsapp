@@ -417,6 +417,100 @@ test('Fri form', () => {
   ok('För få hörn, korsande sidor och runda typer avvisas', Model.addPolygon(s, 'altan', [[0, 0], [1, 1]]).reason === 'invalid' && Model.addPolygon(s, 'altan', [[0, 0], [5, 5], [5, 0], [0, 5]]).reason === 'crossing' && !Model.addPolygon(s, 'trad', corners).ok && !Model.addPolygon(s, 'altan', [[0, 0], [1, NaN], [2, 2]]).ok);
 });
 
+test('Linjer', () => {
+  const path = (points, w, extra) => ({ id: 'p', type: 'hack', shape: 'path', x: 0, y: 0, rot: 0, w, points, height: 2, ...extra });
+  const corner = path([[0, 0], [10, 0], [10, 10]], 1), sharp = path([[0, 0], [6, 0], [0, 1]], 1.6), eight = path([[0, 0], [8, 8], [8, 0], [0, 8]], 1), ring = path([[0, 0], [6, 0], [6, 6], [0, 6], [0, 0.5]], 1);
+  const curl = path(Array.from({ length: 40 }, (_, i) => [Math.cos(i * 0.4) * (1 + i * 0.08), Math.sin(i * 0.4) * (1 + i * 0.08)]), 0.7), turned = { ...eight, x: 5, y: -3, rot: 33 }, all = [corner, sharp, eight, ring, curl, turned];
+  ok('Innehåll i vinkeln, inte i dess gap', Geo.contains(corner, [10.4, 0.1]) && Geo.contains(corner, [10.3, -0.3]) && !Geo.contains(corner, [10.4, -0.4]) && Geo.contains(corner, [5, 0.49]) && !Geo.contains(corner, [5, 5]));
+  ok('En sluten slinga har ett hål', Geo.contains(ring, [0, 0.25]) && !Geo.contains(ring, [3, 3]) && near(Geo.pointDistance(ring, [3, 3]), 2.5));
+  ok('Avstånd till punkt', near(Geo.pointDistance(corner, [5, 2]), 1.5) && Geo.pointDistance(corner, [10, 5]) === 0 && near(Geo.pointDistance(corner, [13, 14]), 4.5));
+  equal('Omslutande ruta med halva bredden runt om', Geo.bbox(corner), { x0: -0.5, y0: -0.5, x1: 10.5, y1: 10.5 });
+  ok('Storlek och längd', same(Geo.size(corner), { w: 11, l: 11 }) && Geo.thickness(corner) === 1 && Geo.lineLength(corner.points) === 20);
+  const m = Geo.lineMiddle([[0, 0], [2, 0], [2, 6]]);
+  ok('Mitt på linjen, med riktning', nearP(m.at, [2, 2]) && nearP(m.dir, [0, 1]));
+
+  // Every shape against a grid: the polygons that are drawn cover what contains() says, without holes.
+  // They are turned, so that no edge runs along the rows of the grid.
+  all.map(o => ({ ...o, rot: o.rot + 17.3 })).forEach((o, n) => {
+    const b = Geo.bbox(o), step = 0.137, parts = Geo.parts(o), r = Math.PI / 32; let wrong = 0, inside = 0;
+    for (let x = b.x0 + step / 2; x < b.x1; x += step) {
+      for (let y = b.y0 + step / 3; y < b.y1; y += step) {
+        const at = Geo.contains(o, [x, y]), drawn = parts.some(q => Geo.inPoly([x, y], q)); if (at) inside++;
+        if (at !== drawn && Geo.pointDistance({ ...o, w: o.w * Math.cos(r) - 1e-4 }, [x, y]) === 0) wrong++;
+        if (drawn && !at && Geo.pointDistance(o, [x, y]) > 1e-4) wrong++;
+      }
+    }
+    ok(`Form ${n + 1}: ritad yta och innehåll stämmer överens`, wrong === 0, wrong);
+    ok(`Form ${n + 1}: ytan räknar dubbelt passerad mark en gång`, near(Geo.area(o) / (inside * step * step), 1, 0.015), [Geo.area(o), inside * step * step]);
+    const rim = Geo.rim(o), off = rim.flat().map(p => Geo.dist(p, [0, 0]) >= 0 && Math.min(...Geo.centreLine(o).slice(1).map((q, i) => Geo.pointToSegment(p, Geo.centreLine(o)[i], q))));
+    ok(`Form ${n + 1}: kanten ligger en halv bredd från linjen`, rim.length > 0 && off.every(d => d < o.w / 2 + 1e-4 && d > o.w / 2 * Math.cos(r) - 1e-4), [Math.min(...off), Math.max(...off)]);
+  });
+  ok('Rak linje: rektangel och två halvcirklar', near(Geo.area(path([[0, 0], [10, 0]], 1)), 10 + Math.PI / 4, 0.01) && near(Geo.area(path([[0, 0], [4, 0], [7, 0], [10, 0]], 1)), 10 + Math.PI / 4, 0.01) && near(Geo.area(path([[0, 0], [10, 0], [0, 0]], 1)), 10 + Math.PI / 4, 0.01));
+
+  const house = rect('h', 'byggnad', 5, 5, 4, 4), tree = circle('t', 'trad', 5, 3, 1);
+  ok('Avstånd till rektangel, cirkel och linje, åt båda håll', [[house, 2.5], [tree, 1.5], [path([[0, 4], [2, 4]], 1), 3], [rect('i', 'box', 10, 5, 0.2, 0.2), 0], [path([[5, -3], [5, 3]], 0.4), 0]].every(([o, d]) => near(Geo.distance(corner, o), d) && near(Geo.distance(o, corner), d)));
+  ok('Lådan mitt i en slinga ligger utanför linjen', near(Geo.distance(ring, rect('i', 'box', 3, 3, 1, 1)), 2) && near(Geo.distance(rect('i', 'box', 3, 3, 1, 1), ring), 2) && Geo.distance(path([[4, 5], [6, 5]], 0.4), house) === 0);
+  ok('Sträcka som träffar', Geo.segmentHits(corner, [5, -2], [5, 2]) && Geo.segmentHits(corner, [5, 2], [5, 0.5]) && !Geo.segmentHits(corner, [5, 2], [5, 0.6]) && !Geo.segmentHits(ring, [2, 2], [4, 4]) && Geo.segmentHits(corner, [2, 0.1], [3, 0.1]));
+  const plot = [[0, 0], [20, 0], [20, 20], [0, 20]], at = (points, w = 1) => Geo.insidePoly(path(points, w), plot);
+  ok('Inom tomten räknar bredden', at([[1, 1], [10, 19]]) && at([[0.5, 1], [0.5, 9]]) && !at([[0.4, 1], [0.4, 9]]) && !at([[5, 5], [25, 5], [5, 6]]) && !Geo.insidePoly(path([[1, 1], [9, 1], [9, 9]], 1), [[0, 0], [10, 0], [10, 10], [7, 10], [7, 0.8], [0, 10]]));
+
+  const wavy = Array.from({ length: 200 }, (_, i) => [i * 0.05, Math.sin(i * 0.05) + (i % 2 ? 0.02 : 0)]), few = Geo.simplify(wavy, 0.05), off = wavy.map(p => Math.min(...few.slice(1).map((q, i) => Geo.pointToSegment(p, few[i], q))));
+  ok('Strecket förenklas inom toleransen med kvar ändar', few.length < 20 && few.length > 4 && Math.max(...off) <= 0.05 && few[0] === wavy[0] && few[few.length - 1] === wavy[199], few.length);
+  ok('Rakt streck blir två punkter, slutet streck behåller formen', Geo.simplify([[0, 0], [1, 0.01], [2, 0], [3, 0]], 0.05).length === 2 && Geo.simplify([[0, 0], [5, 0], [5, 5], [0, 0]], 0.1).length === 4);
+  ok('Fotavtryck finns inte för en linje', (() => { try { Geo.footprint(corner); return false; } catch (e) { return true; } })());
+});
+
+test('Linjer: skugga', () => {
+  const june = new Date(2026, 5, 21), line = [[10, 20], [20, 20], [20, 30]], s = stateWith([]), r = Model.addPath(s, 'hack', line, 0.8), tall = Model.setDimension(r.state, r.id, 'height', 3).state;
+  const reach = 0.4 + 3 / Math.tan(Sun.position(59.8, 172, 12).elevationDeg * Math.PI / 180), is = (x, y, h = 12) => Sun.at(tall, [x, y], june, h);
+  ok('Skuggan faller längs hela sträckningen mitt på dagen', Array.from({ length: 101 }, (_, i) => 10 + i / 10).every(x => is(x, 20 + reach - 0.05) === 'skugga') && is(15, 20 + reach + 0.05) === 'sol' && is(15, 19) === 'sol');
+  ok('… och väster om det andra benet på förmiddagen', Array.from({ length: 91 }, (_, i) => 21 + i / 10).every(y => is(19, y, 8) === 'skugga') && is(22, 27, 8) === 'sol');
+  const rects = stateWith([rect('a', 'hack', 15, 20, 10, 0.8, { height: 3 }), rect('b', 'hack', 20, 25, 0.8, 10, { height: 3 }), ...line.map((p, i) => circle('c' + i, 'trad', p[0], p[1], 0.4, { height: 3 }))]);
+  ok('Samma skugga som av raka bitar med rundade skarvar', [7, 9, 12, 15, 18].every(h => same(Sun.raster(tall, june, h, 0.5).values, Sun.raster(rects, june, h, 0.5).values)));
+  ok('En grusgång skuggar inte', Sun.raster(Model.addPath(s, 'grusgang', line, 1).state, june, 12, 2).values.every(v => v === 'sol'));
+  const box = stateWith([rect('l', 'box', 15, 21, 1.2, 1.2)]), shaded = Model.addPath(box, 'hack', line, 0.8).state;
+  ok('Lådans säsongsvärde räknar med häcken', Sun.seasonFor(shaded, shaded.objects[0]).litFraction < Sun.seasonFor(box, box.objects[0]).litFraction);
+});
+
+test('Linjer: redigering', () => {
+  const s = { ...stateWith([]), plot: TEMPLATE.plot }, line = [[2, 3], [6, 3], [6, 9], [11, 12]], r = Model.addPath(s, 'grusgang', line, 1.2), id = r.id, get = q => Model.getObject(q.state || q, id), o = get(r);
+  const on = (q, pts, e = 1e-4) => { const l = Geo.centreLine(get(q)); return l.length === pts.length && l.every((p, i) => nearP(p, pts[i], e)); };
+  ok('Punkterna hamnar där de ritades', r.ok && o.shape === 'path' && on(r, line) && o.w === 1.2 && !('l' in o) && !('height' in o) && o.rot === TEMPLATE.plot.axisDeg, o);
+  ok('Namn och ångra-text', o.name === 'Grus/gång 1' && r.label === 'ritade Grus/gång 1' && s.objects.length === 0 && !r.state.boxes[id]);
+  ok('Häck får höjd och förvald bredd', (q => q.w === 0.8 && q.height === 1.5)(Model.addPath(s, 'hack', line).state.objects[0]));
+  equal('Går att spara och läsa in oförändrad', Model.normalize(clone(r.state)), r.state);
+  ok('Fel typ, för få punkter, för kort och ogiltiga tal avvisas', Model.addPath(s, 'byggnad', line, 1).reason === 'invalid' && Model.addPath(s, 'box', line, 1).reason === 'invalid' && !Model.addPath(s, 'hack', [[1, 1]], 1).ok && Model.addPath(s, 'hack', [[1, 1], [1.4, 1]], 1).reason === 'short' && !Model.addPath(s, 'hack', [[1, 1], [NaN, 4]], 1).ok);
+  ok('Bredden hålls mellan 0,3 och 5 m', get(Model.addPath(s, 'hack', line, 0.1)).w === 0.3 && get(Model.setDimension(r.state, id, 'w', 9)).w === 5 && get(Model.setDimension(r.state, id, 'w', 0.1)).w === 0.3 && on(Model.setDimension(r.state, id, 'w', 2), line) && !Model.setDimension(r.state, id, 'l', 9).ok && !Model.setDimension(r.state, id, 'w', -1).ok);
+  const long = Model.addPath(s, 'hack', Array.from({ length: 260 }, (_, i) => [i * 0.1, i % 2]), 1);
+  ok('Taket på antal punkter hålls', get(long).points.length <= Model.MAX_PATH_POINTS && get(long).points.length > 1, get(long).points.length);
+  ok('Förläng i slutet och i början', on(Model.extendPath(r.state, id, 1, [[12, 12], [14, 15]]), [...line, [12, 12], [14, 15]]) && on(Model.extendPath(r.state, id, 0, [[1, 1], [0, -4]]), [[0, -4], [1, 1], ...line]) && Model.extendPath(r.state, id, 1, [[12, 12]]).state.objects.length === 1 && !Model.extendPath(r.state, id, 1, []).ok && Model.extendPath(r.state, 'x', 1, line).reason === 'missing');
+  const mv = get(Model.moveObject(r.state, id, 3, -2)), dx = mv.x - o.x, dy = mv.y - o.y;
+  ok('Flytta tar med hela linjen', near(dx, 3, 0.08) && near(dy, -2, 0.08) && Geo.centreLine(mv).every((p, i) => nearP(p, [line[i][0] + dx, line[i][1] + dy], 1e-4)));
+  const p1 = Model.moveCorner(r.state, id, 1, 1, 1), added = Model.addCorner(r.state, id, 1), two = Model.removeCorner(Model.removeCorner(r.state, id, 1).state, id, 1);
+  ok('Punkter flyttas, läggs till och tas bort, minst två kvar', get(p1).shape === 'path' && get(p1).w === 1.2 && nearP(Geo.centreLine(get(p1))[1], [7, 4], 0.08) && nearP(Geo.centreLine(get(p1))[3], line[3], 1e-4) && on(added, [line[0], line[1], [6, 6], line[2], line[3]]) && !Model.addCorner(r.state, id, 3).ok && on(two, [line[0], line[3]]) && !Model.removeCorner(two.state, id, 0).ok);
+  ok('En linje får korsa sig själv men inte krympa ihop', Model.moveCorner(r.state, id, 3, -10, -8).ok && Model.moveCorner(Model.addPath(s, 'hack', [[0, 0], [1, 0]], 1).state, 'o1', 1, -1, 0).reason === 'short');
+  ok('Typen byts bara mellan linjetyper', get(Model.changeType(r.state, id, 'hack')).height === 1.5 && get(Model.changeType(r.state, id, 'hack')).name === 'Häck 1' && on(Model.changeType(r.state, id, 'hack'), line) && !('height' in get(Model.changeType(Model.changeType(r.state, id, 'hack').state, id, 'grusgang'))) && ['box', 'altan', 'trad'].every(t => Model.changeType(r.state, id, t).reason === 'invalid'));
+  const copy = Model.duplicateObject(r.state, id), c = copy.state.objects[1];
+  ok('Kopia bredvid, nytt namn, borttagning', c.shape === 'path' && c.name === 'Grus/gång 2' && c.w === 1.2 && same(c.points, o.points) && Geo.dist([c.x, c.y], [o.x, o.y]) > 1 && Model.renameObject(r.state, id, 'Gången').state.objects[0].name === 'Gången' && !Model.deleteObject(r.state, id).state.objects.length);
+  const flat = Model.addPath(stateWith([]), 'hack', [[0, 0], [10, 0], [10, 4]], 1), wide = get(Model.resizeObject(flat.state, id, 1, 1, 5, 2)), straight = get(Model.resizeObject(Model.addPath(stateWith([]), 'hack', [[0, 0], [10, 0]], 1).state, id, 1, 1, 5, 2));
+  ok('Handtagen sträcker linjen men inte bredden', on({ state: { objects: [wide] } }, [[0, 0], [15, 0], [15, 6]]) && wide.w === 1 && on({ state: { objects: [straight] } }, [[0, 0], [15, 0]]) && straight.w === 1, [wide, straight]);
+  ok('Rotera vrider runt mitten', (q => near(q.rot, 15) && q.x === get(flat).x && same(q.points, get(flat).points))(get(Model.rotateObject(flat.state, id, 1))));
+  const k = 1.1, scaled = q => get(Model.rescalePlot(q, k)), rough = { ...r.state, objects: [{ ...o, approx: true }] };
+  ok('Tomtens skala: läget alltid, måtten bara om de är ungefärliga', nearP([scaled(r.state).x, scaled(r.state).y], [o.x * k, o.y * k]) && scaled(r.state).w === 1.2 && same(scaled(r.state).points, o.points) && near(scaled(rough).w, 1.32) && near(Geo.lineLength(scaled(rough).points), Geo.lineLength(line) * k, 1e-3));
+  ok('Träff: på linjen, bredvid med fingermån, inte i bågens mitt', (q => Model.hitTest(q.state, 5, 0, 10) === 'o1' && Model.hitTest(q.state, 5, 2, 10) === 'o1' && Model.hitTest(q.state, 5, 5, 10) === null && Model.hitTest({ ...q.state, objects: [...q.state.objects, rect('b', 'box', 5, 0, 1.2, 1.2)] }, 5, 0, 10) === 'b')(Model.addPath(stateWith([]), 'grusgang', [[0, 0], [10, 0], [10, 10], [0, 10]], 1)));
+
+  const read = extra => Model.normalize({ ...clone(r.state), objects: [{ ...clone(o), ...extra }] }).objects;
+  ok('Oläsbara linjer hoppas över', [{ type: 'byggnad' }, { type: 'box' }, { w: 0 }, { w: 'bred' }, { w: undefined }, { points: undefined }, { points: [[0, 0]] }, { points: [[0, 0], [1, null]] }, { points: [[1, 1], [1, 1]] }, { rot: null }].every(e => read(e).length === 0));
+  ok('Bredd och punkter utanför gränserna rättas', read({ w: 40 })[0].w === 5 && read({ w: 0.01 })[0].w === 0.3 && read({ points: Array.from({ length: 260 }, (_, i) => [i * 0.1, i % 2]) })[0].points.length <= Model.MAX_PATH_POINTS);
+  const back = Model.importBackup(Model.exportBackup(added.state));
+  ok('Säkerhetskopia tur och retur', back.ok && back.fromVersion === 3 && same(back.state, added.state));
+  const template = { name: 'x', plot: TEMPLATE.plot, objects: [without(o)] }, applied = Model.applyPlotTemplate(r.state, template);
+  ok('En tomtmall kan innehålla linjer', applied.ok && applied.summary.removed.length === 1 && applied.state.objects.length === 1 && on({ state: { objects: [{ ...applied.state.objects[0], id }] } }, line));
+  const store = Model.createStore(fakeStorage()); store.commit(Model.setPlot(store.state, TEMPLATE.plot)); store.commit(Model.addPath(store.state, 'hack', line, 1)); store.commit(Model.extendPath(store.state, 'o1', 1, [[20, 20]])); store.undo();
+  ok('Ångra tar tillbaka förlängningen, sedan linjen', store.state.objects[0].points.length === 4 && store.undo().label === 'ritade Häck 1' && store.state.objects.length === 0);
+  function without({ id: _, ...rest }) { return rest; }
+});
+
 test('Ny tomt över befintliga objekt', () => {
   const px = [[175, 19], [83, 93], [288, 453], [403, 347]], a = Model.plotFromPhotoCorners(px, { areaM2: 2000 }, 430, 482).plot, moved = Model.centrePlot(a, [12, -7]);
   ok('Tomtens mitt hamnar på punkten', nearP(Geo.centroid(moved.outline), [12, -7], 1e-3) && near(Model.plotArea(moved), 2000, 0.1));

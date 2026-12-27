@@ -3,6 +3,9 @@
 // State: { version: 3,
 //          plot: null | { outline: [[x, y], ...], latitude, axisDeg, areaConfirmed, photo?, roadSide? },
 //          objects: [{ id, type, shape, x, y, w, l, rot, r, points, height, name, kind, species, approx }],
+//            shape 'path' is a line drawn with the finger, only for types with `line` in PALETTE, for example
+//            { id: 'o9', type: 'grusgang', shape: 'path', x: 6, y: 4, rot: 0, w: 1, points: [[-2, -1], [0, 1], [2, 1]], name: 'Grus/gång 1' }
+//            w is its width; it has no l, and its length follows from the points
 //          boxes: { [objectId]: { active: [{ cropId, plantedDate }], history: [{ cropId, plantedDate, harvestedDate, note }] } },
 //          done: { [taskKey]: 'YYYY-MM-DD' } }
 // Object geometry is described in geo.js. plot.photo is optional and holds only where an aerial
@@ -22,6 +25,7 @@ const Model = (() => { // KARTA:modell
   const MAX_CROPS_PER_BOX = 4;
   const MAX_UNDO = 50;
   const MIN_SIZE = 0.2, MAX_SIZE = 80;
+  const PATH_WIDTH = [0.3, 5], MIN_PATH_LENGTH = 0.5, MAX_PATH_POINTS = 200;
 
   const PALETTE = { // KARTA:modell-palett
     box:       { label: 'Odlingslåda', shape: 'rect', w: 1.2, l: 1.2, growing: true },
@@ -29,10 +33,10 @@ const Model = (() => { // KARTA:modell
     badd:      { label: 'Odlingsbädd', shape: 'rect', w: 1.2, l: 4, growing: true },
     buske:     { label: 'Bärbuske', shape: 'circle', r: 0.6, height: 1.2 },
     trad:      { label: 'Träd', shape: 'circle', r: 2, height: 5 },
-    hack:      { label: 'Häck', shape: 'rect', w: 0.8, l: 5, height: 1.5 },
+    hack:      { label: 'Häck', shape: 'rect', w: 0.8, l: 5, height: 1.5, line: true },
     byggnad:   { label: 'Byggnad', shape: 'rect', w: 3, l: 4, height: 2.5 },
     altan:     { label: 'Altan/uteplats', shape: 'rect', w: 3, l: 4 },
-    grusgang:  { label: 'Grus/gång', shape: 'rect', w: 1, l: 5 },
+    grusgang:  { label: 'Grus/gång', shape: 'rect', w: 1, l: 5, line: true },
     sten:      { label: 'Sten', shape: 'circle', r: 0.5 }
   };
   const DRAW_ORDER = ['grusgang', 'altan', 'badd', 'pallkrage', 'box', 'hack', 'sten', 'byggnad', 'buske', 'trad'];
@@ -67,7 +71,7 @@ const Model = (() => { // KARTA:modell
   // Object under a point. Small objects get a finger-sized target and win over large ones.
   function hitTest(state, x, y, pxPerM) { // KARTA:modell-traff
     const hits = state.objects.map(o => {
-      const s = Geo.size(o), px = Math.min(s.w, s.l) * pxPerM;
+      const px = Geo.thickness(o) * pxPerM;
       return { o, px, d: Geo.pointDistance(o, [x, y]) * pxPerM, tol: o.shape === 'poly' ? 0 : clamp((44 - px) / 2, 4, 20), area: Geo.area(o) };
     }).filter(h => h.d <= h.tol);
     const rank = h => (h.px < 44 ? (h.d === 0 ? 0 : 1) : (h.d === 0 ? 2 : 3));
@@ -149,6 +153,35 @@ const Model = (() => { // KARTA:modell
     return ok({ ...state, objects: [...state.objects, o], boxes }, 'ritade ' + displayName(o), { id: o.id });
   }
 
+  // ---------- Paths ----------
+
+  const pathWidth = w => clamp(Math.round(w * 100) / 100, ...PATH_WIDTH);
+  const tooShort = () => fail('short', `Linjen måste vara minst ${String(MIN_PATH_LENGTH).replace('.', ',')} m lång.`);
+  // Keeps to the highest number of points by dropping those that matter least to the shape.
+  function limitPoints(points) {
+    for (let tol = 0.01; points.length > MAX_PATH_POINTS; tol *= 1.5) points = Geo.simplify(points, tol);
+    return points;
+  }
+
+  // Line with a width, from points in world metres, for the types marked `line`.
+  function addPath(state, type, line, w) { // KARTA:modell-linje
+    const t = PALETTE[type];
+    if (!t || !t.line || !Array.isArray(line) || line.length < 2 || !line.every(isPoint)) return fail('invalid', 'Linjen kunde inte läggas till.');
+    if (Geo.lineLength(line) < MIN_PATH_LENGTH) return tooShort();
+    const base = { id: nextId(state), type, shape: 'path', x: 0, y: 0, rot: tidy(axisOf(state)), w: pathWidth(w > 0 ? w : t.w), name: uniqueName(state, t.label), ...(t.height ? { height: t.height } : {}) };
+    const o = withPoints(base, limitPoints(line).map(p => Geo.toLocal(base, p)));
+    return ok({ ...state, objects: [...state.objects, o] }, 'ritade ' + displayName(o), { id: o.id });
+  }
+
+  // Continues a path from its first point (end 0) or its last (end 1) through new points in world metres.
+  function extendPath(state, id, end, line) { // KARTA:modell-forlang
+    const o = getObject(state, id);
+    if (!o) return missing();
+    if (o.shape !== 'path' || !Array.isArray(line) || !line.length || !line.every(isPoint)) return fail('invalid', 'Linjen kunde inte förlängas.');
+    const added = line.map(p => Geo.toLocal(o, p)), points = end ? [...o.points, ...added] : [...added.reverse(), ...o.points];
+    return ok(replaceObject(state, withPoints(o, limitPoints(points))), 'förlängde ' + displayName(o), { id });
+  }
+
   // "approx" on a growing object is about its place, so placing it by hand settles it. On measured
   // objects such as the house it is about the size as well, and stays.
   function moveObject(state, id, dx, dy) { // KARTA:modell-flytta
@@ -161,9 +194,14 @@ const Model = (() => { // KARTA:modell
     return ok(replaceObject(state, { ...(isGrowing(o.type) ? without(o, 'approx') : o), x: p[0], y: p[1] }), label);
   }
 
+  // A path keeps its width: only its centre line is stretched, and not across a straight line.
   function withSize(o, w, l) {
-    if (o.shape !== 'poly') return { ...o, w, l };
+    if (o.shape !== 'poly' && o.shape !== 'path') return { ...o, w, l };
     const s = Geo.size(o);
+    if (o.shape === 'path') {
+      const k = (want, now) => (now - o.w > 0.01 ? Math.max(want - o.w, 0.1) / (now - o.w) : 1), kw = k(w, s.w), kl = k(l, s.l);
+      return { ...o, points: o.points.map(p => [tidy(p[0] * kw), tidy(p[1] * kl)]) };
+    }
     return { ...o, points: o.points.map(p => [tidy(p[0] * w / s.w), tidy(p[1] * l / s.l)]) };
   }
 
@@ -174,9 +212,14 @@ const Model = (() => { // KARTA:modell
     if (!o) return missing();
     if (o.shape === 'circle' || !num(dx) || !num(dy)) return fail('invalid', 'Storleken kunde inte ändras.');
     const s = Geo.size(o), f = Geo.toFrame(dx, dy, o.rot);
-    const w = clamp(snap(s.w + sx * f[0]), MIN_SIZE, MAX_SIZE), l = clamp(snap(s.l + sy * f[1]), MIN_SIZE, MAX_SIZE);
+    let w = clamp(snap(s.w + sx * f[0]), MIN_SIZE, MAX_SIZE), l = clamp(snap(s.l + sy * f[1]), MIN_SIZE, MAX_SIZE);
+    const next = withSize(o, w, l);
+    if (o.shape === 'path') {
+      if (Geo.lineLength(next.points) < MIN_PATH_LENGTH) return tooShort();
+      ({ w, l } = Geo.size(next));
+    }
     const c = Geo.local(o, sx * (w - s.w) / 2, sy * (l - s.l) / 2);
-    return ok(replaceObject(state, { ...without(withSize(o, w, l), 'approx'), x: tidy(c[0]), y: tidy(c[1]) }), 'ändrade storlek på ' + displayName(o));
+    return ok(replaceObject(state, { ...without(next, 'approx'), x: tidy(c[0]), y: tidy(c[1]) }), 'ändrade storlek på ' + displayName(o));
   }
   function resizeCircle(state, id, dr) {
     const o = getObject(state, id);
@@ -185,17 +228,18 @@ const Model = (() => { // KARTA:modell
     return ok(replaceObject(state, { ...without(o, 'approx'), r: tidy(clamp(snap(2 * (o.r + dr)), MIN_SIZE, MAX_SIZE) / 2) }), 'ändrade storlek på ' + displayName(o));
   }
 
-  // key: 'w', 'l', 'd' (diameter), 'r' or 'height', in metres with two decimals.
+  // key: 'w', 'l', 'd' (diameter), 'r' or 'height', in metres with two decimals. A path has no 'l'.
   function setDimension(state, id, key, value) { // KARTA:modell-matt
     const o = getObject(state, id);
     if (!o) return missing();
-    const allowed = key === 'height' || (o.shape === 'circle' ? key === 'd' || key === 'r' : key === 'w' || key === 'l');
+    const allowed = key === 'height' || (o.shape === 'circle' ? key === 'd' || key === 'r' : key === 'w' || (key === 'l' && o.shape !== 'path'));
     if (!allowed || !num(value) || value <= 0) return fail('invalid', 'Skriv ett mått större än 0.');
     const v = clamp(Math.round(value * 100) / 100, key === 'height' || key === 'r' ? 0.1 : MIN_SIZE, key === 'r' ? MAX_SIZE / 2 : MAX_SIZE);
     let next;
     if (key === 'height') next = { ...o, height: v };
     else if (key === 'd') next = { ...o, r: tidy(v / 2) };
     else if (key === 'r') next = { ...o, r: v };
+    else if (o.shape === 'path') next = { ...o, w: pathWidth(value) };
     else { const s = Geo.size(o); next = withSize(o, key === 'w' ? v : s.w, key === 'l' ? v : s.l); }
     return ok(replaceObject(state, without(next, 'approx')), 'ändrade mått på ' + displayName(o));
   }
@@ -246,6 +290,7 @@ const Model = (() => { // KARTA:modell
     if (!t) return fail('invalid', 'Okänd typ.');
     const label = 'ändrade typ på ' + displayName(o);
     if (o.type === type) return ok(state, label);
+    if (o.shape === 'path' && !t.line) return fail('invalid', 'En ritad linje kan bara vara grus/gång eller häck.');
     if (isGrowing(o.type) && !isGrowing(type) && hasCropData(state, id) && !force) return cropDataWarning(state, o, 'De försvinner om du byter till en typ där inget odlas.');
     let n = { ...without(o, 'species', 'kind'), type };
     if (o.name && o.name.replace(/ \d+$/, '') === PALETTE[o.type].label) n.name = uniqueName(state, t.label);
@@ -279,26 +324,30 @@ const Model = (() => { // KARTA:modell
 
   // ---------- Editing an object's corners ----------
 
-  // Stores new corners given in the object's frame and moves its centre back to their middle.
+  // Stores new corners or path points given in the object's frame and moves its centre back to their middle.
   function withPoints(o, points) {
     const b = Geo.boundsOf(points), cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2, c = Geo.local(o, cx, cy);
-    return { ...without(o, 'w', 'l', 'approx'), shape: 'poly', x: tidy(c[0]), y: tidy(c[1]), points: points.map(p => [tidy(p[0] - cx), tidy(p[1] - cy)]) };
+    return { ...(o.shape === 'path' ? without(o, 'approx') : { ...without(o, 'w', 'l', 'approx'), shape: 'poly' }), x: tidy(c[0]), y: tidy(c[1]), points: points.map(p => [tidy(p[0] - cx), tidy(p[1] - cy)]) };
   }
   // A rectangle's corners in the same order as in Geo.footprint, so indexes match what is drawn.
   function cornersOf(o) {
-    if (o.shape === 'poly') return o.points;
+    if (o.shape === 'poly' || o.shape === 'path') return o.points;
     return o.shape === 'rect' ? Geo.footprint(o).map(p => Geo.toLocal(o, p)) : null;
   }
   function editCorners(state, id, change) {
     const o = getObject(state, id);
     if (!o) return missing();
     const corners = cornersOf(o), points = corners && change(corners, o);
-    if (!points) return fail('invalid', 'Hörnet kunde inte ändras.');
+    if (!points) return fail('invalid', o.shape === 'path' ? 'Punkten kunde inte ändras.' : 'Hörnet kunde inte ändras.');
+    if (o.shape === 'path') {
+      if (Geo.lineLength(points) < MIN_PATH_LENGTH) return tooShort();
+      return ok(replaceObject(state, withPoints(o, points)), 'ändrade formen på ' + displayName(o));
+    }
     if (!Geo.isSimple(points)) return fail('crossing', 'Sidorna får inte korsa varandra.');
     return ok(replaceObject(state, withPoints(o, points)), 'ändrade formen på ' + displayName(o));
   }
 
-  // These turn a rectangle into a polygon.
+  // These turn a rectangle into a polygon. On a path the corners are the points of its line.
   function moveCorner(state, id, index, dx, dy) { // KARTA:modell-horn
     return editCorners(state, id, (corners, o) => {
       if (!corners[index]) return null;
@@ -308,10 +357,13 @@ const Model = (() => { // KARTA:modell
   }
   // New corner in the middle of the side that starts at `index`.
   function addCorner(state, id, index) {
-    return editCorners(state, id, corners => (corners[index] ? insertMidpoint(corners, index) : null));
+    return editCorners(state, id, (corners, o) => {
+      if (!corners[index] || (o.shape === 'path' && (index > corners.length - 2 || corners.length >= MAX_PATH_POINTS))) return null;
+      return insertMidpoint(corners, index);
+    });
   }
   function removeCorner(state, id, index) {
-    return editCorners(state, id, corners => (corners[index] && corners.length > 3 ? corners.filter((_, i) => i !== index) : null));
+    return editCorners(state, id, (corners, o) => (corners[index] && corners.length > (o.shape === 'path' ? 2 : 3) ? corners.filter((_, i) => i !== index) : null));
   }
   const insertMidpoint = (points, i) => [...points.slice(0, i + 1), Geo.mid(points[i], points[(i + 1) % points.length]), ...points.slice(i + 1)];
 
@@ -332,6 +384,7 @@ const Model = (() => { // KARTA:modell
       if (!o.approx || isGrowing(o.type)) return n;
       if (o.shape === 'circle') n.r = o.r * k;
       else if (o.shape === 'poly') n.points = o.points.map(by);
+      else if (o.shape === 'path') { n.points = o.points.map(by); n.w = pathWidth(o.w * k); }
       else { n.w = o.w * k; n.l = o.l * k; }
       return n;
     });
@@ -448,7 +501,7 @@ const Model = (() => { // KARTA:modell
       next.boxes[o.id] = emptyEntry();
       createdNames.push(o.name);
     });
-    template.objects.filter(o => !isGrowing(o.type)).forEach(o => { add({ ...o, id: 'o' + number++ }); addedNames.push(displayName(o)); });
+    template.objects.filter(o => !isGrowing(o.type)).forEach(o => { add({ ...withinLimits(o), id: 'o' + number++ }); addedNames.push(displayName(o)); });
     const extra = existing.filter(o => !slotOf.has(o));
     extra.forEach(o => {
       const s = Geo.size(o), spot = freeSpot(next, s.w, s.l);
@@ -523,7 +576,14 @@ const Model = (() => { // KARTA:modell
     if (!isRecord(o) || typeof o.id !== 'string' || !PALETTE[o.type] || !num(o.x) || !num(o.y)) return false;
     if (o.shape === 'circle') return o.r > 0;
     if (!num(o.rot)) return false;
+    if (o.shape === 'path') return !!PALETTE[o.type].line && o.w > 0 && num(o.w) && Array.isArray(o.points) && o.points.length >= 2 && o.points.every(isPoint) && Geo.lineLength(o.points) > 0.01;
     return o.shape === 'poly' ? Array.isArray(o.points) && o.points.length >= 3 && o.points.every(isPoint) : o.shape === 'rect' && o.w > 0 && o.l > 0;
+  }
+
+  // Brings a readable path from a file within the limits. Everything else is left as it is.
+  function withinLimits(o) {
+    if (o.shape !== 'path' || (o.w === clamp(o.w, ...PATH_WIDTH) && o.points.length <= MAX_PATH_POINTS)) return o;
+    return { ...o, w: clamp(o.w, ...PATH_WIDTH), points: limitPoints(o.points) };
   }
 
   // Makes objects and boxes agree without losing crops: every growing object gets an entry, an empty
@@ -555,7 +615,7 @@ const Model = (() => { // KARTA:modell
   function normalize(raw) { // KARTA:modell-lasning
     if (!isRecord(raw) || raw.version !== 3 || !Array.isArray(raw.objects) || !isRecord(raw.boxes)) return null;
     const seen = new Set();
-    const objects = raw.objects.filter(o => validObject(o) && !seen.has(o.id) && seen.add(o.id));
+    const objects = raw.objects.filter(o => validObject(o) && !seen.has(o.id) && seen.add(o.id)).map(withinLimits);
     return reconcile({ ...raw, plot: validPlot(raw.plot) ? raw.plot : null, objects, done: isRecord(raw.done) ? raw.done : {} });
   }
 
@@ -745,9 +805,9 @@ const Model = (() => { // KARTA:modell
   }
 
   return {
-    STORAGE_KEY, OLD_STORAGE_KEY, BROKEN_STORAGE_KEY, DEFAULT_LATITUDE, MAX_CROPS_PER_BOX, PALETTE, DRAW_ORDER,
+    STORAGE_KEY, OLD_STORAGE_KEY, BROKEN_STORAGE_KEY, DEFAULT_LATITUDE, MAX_CROPS_PER_BOX, PATH_WIDTH, MAX_PATH_POINTS, PALETTE, DRAW_ORDER,
     isGrowing, emptyState, getObject, getEntry, hasCropData, displayName, speciesName, plotArea, sideLength, hitTest, snapPoint, freeSpot,
-    addObject, addPolygon, moveObject, resizeObject, resizeCircle, setDimension, rotateObject, duplicateObject, deleteObject, changeType, renameObject, setSpecies,
+    addObject, addPolygon, addPath, extendPath, moveObject, resizeObject, resizeCircle, setDimension, rotateObject, duplicateObject, deleteObject, changeType, renameObject, setSpecies,
     moveCorner, addCorner, removeCorner,
     rescalePlot, setPlotArea, setPlotSide, movePlotCorner, addPlotCorner, removePlotCorner, setLatitude,
     newRectPlot, imageToWorld, plotFromPhotoCorners, centrePlot, setPlot, applyPlotTemplate,

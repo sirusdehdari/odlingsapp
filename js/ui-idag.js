@@ -79,7 +79,7 @@ const TodayView = (() => { // KARTA:ui-idag
     const big = o => (o.shape === 'rect' ? { ...o, w: Math.max(o.w, 4 * scale), l: Math.max(o.l, 4 * scale) } : o);
     const objects = [...state.objects].sort((a, c) => Model.DRAW_ORDER.indexOf(a.type) - Model.DRAW_ORDER.indexOf(c.type)).map(o => (Model.isGrowing(o.type)
       ? poly(Geo.footprint(big(o)), `class="st-${ctx.statusFor(o).key}" stroke="#6B4F2C" stroke-width="${n(scale * 0.8)}" stroke-linejoin="round"`)
-      : poly(Geo.footprint(o), `fill="${FILL[o.type] || '#C9C1B4'}"${o.type === 'trad' ? ' opacity=".75"' : ''}`)));
+      : Geo.parts(o).map(part => poly(part, `fill="${FILL[o.type] || '#C9C1B4'}"${o.type === 'trad' ? ' opacity=".75"' : ''}`)).join('')));
     return `<svg class="plot" viewBox="0 0 ${n(w)} ${n(h)}" aria-hidden="true">${points.length ? poly(points, `fill="#DCE8CB" stroke="#8C7A5C" stroke-width="${n(scale * 1.2)}" stroke-linejoin="round"`) : ''}${objects.join('')}</svg>`;
   }
 

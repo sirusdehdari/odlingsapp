@@ -378,6 +378,11 @@ const SelfTest = (() => { // KARTA:sjalvtest
         ok('Ångra i kartans blad', entry(id).active[0].cropId === crop && !/Från kartan/.test(panel().textContent));
         App.settle(); sound('Lådan i kartans blad');
         App.go('idag'); App.settle(); ok('Kartans blad stängs när fliken lämnas', !document.querySelector('.boxpanel'));
+        const drawn = () => screen().querySelectorAll('svg.plot polygon').length, before = drawn();
+        App.go('tomt'); App.map.debug.act('add'); App.settle(); tap(document.querySelector('[data-map-add=grusgang]')); App.settle(); ok('Ritläget öppnas i appen', App.map.debug.mode === 'brush');
+        App.go('idag'); App.settle(); ok('Ritläget stängs när fliken lämnas', App.map.debug.mode === 'select' && !document.querySelector('.map-sheet'));
+        App.store.commit(Model.addPath(state(), 'grusgang', [[0, 0], [4, 0], [4, 5]], 1)); await wait(100); App.settle();
+        ok('En ritad gång syns i bilden på Idag', drawn() === before + 2 && ![...screen().querySelectorAll('svg.plot polygon')].some(q => /NaN/.test(q.getAttribute('points'))));
       }
     },
 

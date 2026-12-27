@@ -39,7 +39,7 @@ Koden hittas med märken: sök på texten i kolumnen Märke, så kommer du till 
 ## Ämnen
 
 ### Geometri i meter
-Beslut: B14. Test: `test:Geometri`. Riktningar är kompassbäringar, x österut och y norrut.
+Beslut: B14, B32. Test: `test:Geometri`, `test:Linjer`. Riktningar är kompassbäringar, x österut och y norrut.
 
 | Märke | Fil | Namn | Vad |
 |---|---|---|---|
@@ -47,18 +47,21 @@ Beslut: B14. Test: `test:Geometri`. Riktningar är kompassbäringar, x österut 
 | `KARTA:geo-ram` | `js/geo.js` | `Geo.toFrame` | Räknar om mellan världens och ett vridet objekts riktningar |
 | `KARTA:geo-yta` | `js/geo.js` | `Geo.polyArea` | Månghörningars yta |
 | `KARTA:geo-langaxel` | `js/geo.js` | `Geo.longAxisDeg` | Tomtens längdaxel |
-| `KARTA:geo-fotavtryck` | `js/geo.js` | `Geo.footprint` | Objektets kontur i världen |
+| `KARTA:geo-forenkla` | `js/geo.js` | `Geo.simplify` | Förenklar ett ritat streck. Linjers längd, mitt och avstånd (`lineLength`, `lineMiddle`, `lineDistance`) ligger strax före |
+| `KARTA:geo-linjeyta` | `js/geo.js` | `solid` | En ritad linje som yta: delar, kant och area, också när den korsar sig själv |
+| `KARTA:geo-fotavtryck` | `js/geo.js` | `Geo.footprint` | Objektets kontur i världen. Finns inte för ritade linjer |
+| `KARTA:geo-delar` | `js/geo.js` | `Geo.parts` | Månghörningar som tillsammans täcker objektet, även ritade linjer. Kanten: `Geo.rim` direkt efter |
 | `KARTA:geo-innehaller` | `js/geo.js` | `Geo.contains` | Punkt i objekt |
 | `KARTA:geo-avstand` | `js/geo.js` | `Geo.distance` | Kortaste avstånd mellan två objekt |
 | `KARTA:geo-stracka` | `js/geo.js` | `Geo.segmentHits` | Om en sträcka träffar ett objekt |
 
 ### Datamodell och objekttyper
-Beslut: B3, B14. Test: `test:Redigering`, `test:Träff`.
+Beslut: B3, B14, B32. Test: `test:Redigering`, `test:Träff`, `test:Linjer: redigering`.
 
 | Märke | Fil | Namn | Vad |
 |---|---|---|---|
 | `KARTA:modell` | `js/model.js` | `Model` | Modulen, med beskrivning av version 3 av sparad data |
-| `KARTA:modell-palett` | `js/model.js` | `Model.PALETTE` | Typer med namn, form, mått och höjd |
+| `KARTA:modell-palett` | `js/model.js` | `Model.PALETTE` | Typer med namn, form, mått och höjd. `line` märker typer som ritas med fingret |
 | `KARTA:modell-traff` | `js/model.js` | `Model.hitTest` | Vilket objekt ett tryck träffar |
 
 ### Sparad data, omräkning från rutnätet och säkerhetskopia
@@ -75,7 +78,7 @@ Beslut: B3, B14. Test: `test:Omräkning från v2`, `test:Omräkning, särfall`, 
 | `KARTA:modell-sakerhetskopia` | `js/model.js` | `Model.exportBackup` | Säkerhetskopia. Inläsningen är `importBackup` direkt efter |
 
 ### Redigera objekt
-Beslut: B14. Test: `test:Redigering`, `test:Borttagning och typbyte`, `test:Hörn`, `test:Fri form`.
+Beslut: B14, B32. Test: `test:Redigering`, `test:Borttagning och typbyte`, `test:Hörn`, `test:Fri form`, `test:Linjer: redigering`.
 
 | Märke | Fil | Namn | Vad |
 |---|---|---|---|
@@ -83,6 +86,8 @@ Beslut: B14. Test: `test:Redigering`, `test:Borttagning och typbyte`, `test:Hör
 | `KARTA:modell-ledig-plats` | `js/model.js` | `Model.freeSpot` | Ledig plats längst i norr |
 | `KARTA:modell-lagg-till` | `js/model.js` | `Model.addObject` | Lägg till |
 | `KARTA:modell-fri-form` | `js/model.js` | `Model.addPolygon` | Lägg till ett objekt i fri form från hörn i meter |
+| `KARTA:modell-linje` | `js/model.js` | `addPath` | Lägg till en ritad linje med bredd, för grus/gång och häck |
+| `KARTA:modell-forlang` | `js/model.js` | `extendPath` | Förläng en ritad linje från någon av ändarna |
 | `KARTA:modell-flytta` | `js/model.js` | `Model.moveObject` | Flytta |
 | `KARTA:modell-storlek` | `js/model.js` | `Model.resizeObject` | Dra i ett hörnhandtag. Cirklar: `resizeCircle` |
 | `KARTA:modell-matt` | `js/model.js` | `Model.setDimension` | Skriv mått eller höjd |
@@ -91,7 +96,7 @@ Beslut: B14. Test: `test:Redigering`, `test:Borttagning och typbyte`, `test:Hör
 | `KARTA:modell-ta-bort` | `js/model.js` | `Model.deleteObject` | Ta bort, med skydd för grödor och dagbok |
 | `KARTA:modell-byt-typ` | `js/model.js` | `Model.changeType` | Byt typ, med samma skydd |
 | `KARTA:modell-namn` | `js/model.js` | `Model.renameObject` | Byt namn. Art: `setSpecies` direkt efter |
-| `KARTA:modell-horn` | `js/model.js` | `Model.moveCorner` | Flytta, lägg till och ta bort hörn på ett objekt |
+| `KARTA:modell-horn` | `js/model.js` | `Model.moveCorner` | Flytta, lägg till och ta bort hörn på ett objekt, eller punkter på en ritad linje |
 
 ### Tomtens form och mått
 Beslut: B14, B15, B16, B18. Test: `test:Tomtens mått`, `test:Nya tomter`, `test:Ny tomt över befintliga objekt`, `test:Sidan mot vägen`. `plot.roadSide` följer med när tomthörn läggs till och tas bort; `centrePlot` lägger en ny tomt över de objekt som finns.
@@ -170,7 +175,7 @@ Beslut: B7, B19.2. Test: `test:Råd`, `test:Riktiga grödor`.
 | `KARTA:rad-naring` | `js/advice.js` | `FOLLOWUP_SCORE` | Poäng efter näringskrav |
 
 ### Sol och skugga
-Beslut: B4, B11, B19.8. Test: `test:Sol och skugga`, `test:Tomtmallen`.
+Beslut: B4, B11, B19.8. Test: `test:Sol och skugga`, `test:Tomtmallen`, `test:Linjer: skugga`.
 
 | Märke | Fil | Namn | Vad |
 |---|---|---|---|
@@ -193,7 +198,7 @@ Beslut: B4, B5, B10, B19.3, B19.4, B19.5, B19.6, B19.7. Kontroll: `node verktyg/
 | `KARTA:kontroll-grodor` | `verktyg/kontroll-grodor.js` | `checkCrop` | Kontroll av fält, perioder, skötselsteg, kalender och att tillväxtdagar stämmer med säsongen |
 
 ### Kartan
-Beslut: B11, B13, B14, B16, B18, B23, B26. Självtest: öppna `prototyp/karta-demo.html` med `?test=1`. Användningen beskrivs överst i `js/map.js`; utseendet finns i `css/map.css`. All ändring av data går genom `Model`, och kartan sparar bara vy och lager själv.
+Beslut: B11, B13, B14, B16, B18, B23, B26, B27, B32. Självtest: öppna `prototyp/karta-demo.html` med `?test=1`. Användningen beskrivs överst i `js/map.js`; utseendet finns i `css/map.css`. All ändring av data går genom `Model`, och kartan sparar bara vy och lager själv.
 
 | Märke | Fil | Namn | Vad |
 |---|---|---|---|
@@ -212,7 +217,10 @@ Beslut: B11, B13, B14, B16, B18, B23, B26. Självtest: öppna `prototyp/karta-de
 | `KARTA:karta-dialoger` | `js/map.js` | `MODALS` | Palett, meny, frågor och tomtens uppstart |
 | `KARTA:karta-bekrafta` | `js/map.js` | `withConfirm` | Frågar innan grödor och dagbok försvinner |
 | `KARTA:karta-fri-form` | `js/map.js` | `startDraw` | Rita fri form, och rita av tomten från foto |
-| `KARTA:karta-horn` | `js/map.js` | `startCorners` | Ändra hörn på ett objekt eller tomten |
+| `KARTA:karta-horn` | `js/map.js` | `startCorners` | Ändra hörn på ett objekt eller tomten, eller punkter på en ritad linje |
+| `KARTA:karta-pensel` | `js/map.js` | `startBrush` | Ritläget för grus/gång och häck |
+| `KARTA:karta-pensel-slut` | `js/map.js` | `endStroke` | Förenklar strecket och sparar det som ny eller förlängd linje. `startStroke`, `followStroke` och `dropStroke` ligger strax före |
+| `KARTA:karta-pensel-blad` | `js/map.js` | `brushHtml` | Ritlägets blad med bredd, ångra och Klar |
 | `KARTA:karta-ny-tomt` | `js/map.js` | `usePlot` | Lägger in en ny tomt |
 | `KARTA:karta-tomtkod` | `js/map.js` | `fetchTemplate` | Hämtar en färdig tomt med tomtkod |
 

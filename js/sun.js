@@ -45,7 +45,7 @@ const Sun = (() => { // KARTA:sol
   function casters(state, exceptId) {
     return state.objects
       .filter(o => o.id !== exceptId && heightOf(o) > 0)
-      .map(o => ({ object: o, height: heightOf(o), box: Geo.bbox(o), poly: o.shape === 'circle' ? null : Geo.footprint(o) }));
+      .map(o => ({ object: o, height: heightOf(o), box: Geo.bbox(o), poly: Geo.hitShape(o) }));
   }
 
   // A point is shaded when the line toward the sun, as long as the object's shadow, meets its footprint.

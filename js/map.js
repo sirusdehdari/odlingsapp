@@ -30,8 +30,10 @@ const PlotMap = (() => { // KARTA:karta
   const { PALETTE } = Model;
   const PREFS_KEY = 'odling_karta_v1', PHOTO_DB = 'odling_karta';
   const TAP_PX = 8, DOUBLE_MS = 320, EDGE_PX = 44, EDGE_SPEED = 0.45; // px per ms at the very edge
+  const GRAB_PX = 24, STROKE_PX = 2, STROKE_M = 0.05; // drawn lines: reach of an end, and how closely the finger is followed
   const MIN_HALF = 30; // px: keeps the corner handles of a small object apart and leaves room to grab its middle
   const MAX_ZOOM = 120, MAX_PHOTO_SIDE = 1600, MAX_PHOTO_BYTES = 50e6;
+  const BRUSH_HINT = 'Dra med fingret för att rita linjen.';
   const NOT_SAVED = 'Ändringen kunde inte sparas på enheten. Den försvinner när appen stängs.';
   const STATUS = { ledig: 'Ledig', vaxer: 'Växer', skorda: 'Skörda', sen: 'Försenad', vilar: 'Vilar' };
   const SUN_COLOR = { sol: [255, 205, 70, 64], skugga: [38, 48, 88, 120], natt: [20, 26, 56, 150] };
@@ -48,7 +50,7 @@ const PlotMap = (() => { // KARTA:karta
     copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4V4h11v1"/>', bin: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
     down: '<path d="M5 9l7 7 7-7"/>', next: '<path d="M9 5l7 7-7 7"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',
     rect: '<rect x="4" y="6" width="16" height="12"/><path d="M4 3h16M1 6v12"/>', photo: '<path d="M4 6h16v13H4zM4 16l5-5 4 4 3-3 4 4"/><circle cx="15.500" cy="9.500" r="1"/>', cloud: '<path d="M7 18a4 4 0 0 1 0-8 5.500 5.500 0 0 1 10.500 1.500A3.300 3.300 0 0 1 17 18M12 11v9M9 17l3 3 3-3"/>',
-    shape: '<path d="M5 8l7-4 7 6-3 9H7z"/>'
+    shape: '<path d="M5 8l7-4 7 6-3 9H7z"/>', brush: '<path d="M4 20c0-5 3-7 7-7s6-2 6-6M17 7V3M17 7l3 3M17 7l-3 3"/>', points: '<path d="M6 18 10 8l8 6"/><circle cx="5" cy="19" r="2"/><circle cx="10" cy="7" r="2"/><circle cx="19" cy="15" r="2"/>'
   };
   const icon = k => `<svg class="map-icon" viewBox="0 0 24 24" aria-hidden="true">${PATHS[k]}</svg>`;
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -168,6 +170,7 @@ const PlotMap = (() => { // KARTA:karta
     const layers = { north: false, grid: false, measures: true, photo: false, sun: false, opacity: 0.8 };
     let sel = null;            // id of the selected object
     let corners = null;        // corner editing: { id } where id is null for the plot, and pick = chosen corner
+    let brush = null;          // drawing lines with a finger: { type, w, id, start } where id is the one path to continue, if any, and start the state when it began
     let draw = null;           // free-form drawing: { type, points } or tracing: { trace: photo, points, known, side }
     let panel = null, modal = null, placeOpen = false, sizeSide = 0, sunDate = dateText(options.today()), sunHour = 13;
     let photo = null;          // { key, url, fits }
@@ -179,7 +182,7 @@ const PlotMap = (() => { // KARTA:karta
     const plot = () => S().plot;
     const selected = () => (sel ? Model.getObject(S(), sel) : null);
     const tracing = () => !!(draw && draw.trace);
-    const mode = () => (draw ? (panel && panel.kind === 'tracesize' ? 'fixed' : 'draw') : corners ? 'corners' : 'select');
+    const mode = () => (draw ? (panel && panel.kind === 'tracesize' ? 'fixed' : 'draw') : brush ? 'brush' : corners ? 'corners' : 'select');
     const setSel = id => { if (id === sel) return; sel = id; if (options.onSelect) options.onSelect(id); };
 
     const plotMark = () => JSON.stringify(plot() && plot().outline.map(p => p.map(Math.round)));
@@ -269,7 +272,9 @@ const PlotMap = (() => { // KARTA:karta
 
     function screenBox(o) {
       if (o.shape === 'circle') { const c = toScreen(o.x, o.y), r = o.r * view.z; return { x0: c[0] - r, x1: c[0] + r, y0: c[1] - r, y1: c[1] + r }; }
-      return Geo.boundsOf(Geo.footprint(o).map(p => toScreen(p[0], p[1])));
+      if (o.shape !== 'path') return Geo.boundsOf(Geo.footprint(o).map(p => toScreen(p[0], p[1])));
+      const b = Geo.boundsOf(Geo.centreLine(o).map(p => toScreen(p[0], p[1]))), r = o.w / 2 * view.z;
+      return { x0: b.x0 - r, y0: b.y0 - r, x1: b.x1 + r, y1: b.y1 + r };
     }
     // Moves the view as little as possible so that the selected object and its handles are clear of the panel.
     function ensureVisible() {
@@ -311,8 +316,12 @@ const PlotMap = (() => { // KARTA:karta
     // ---------- Drawing ----------
 
     const nd = (o, v) => (o.approx ? n1(v) : n2(v)); // estimated sizes are shown to 0,1 m, typed ones as typed
-    const dimText = o => { const s = Geo.size(o); return o.shape === 'circle' ? `Ø ${nd(o, s.w)} m` : `${nd(o, s.w)} × ${nd(o, s.l)} m`; };
-    const shapeSvg = (o, cls) => (o.shape === 'circle' ? `<circle class="map-ns ${cls}" cx="${o.x}" cy="${o.y}" r="${o.r}"/>` : `<polygon class="map-ns ${cls}" points="${pointList(Geo.footprint(o))}"/>`);
+    const lengthText = o => n1(Geo.lineLength(o.points)) + ' m';
+    const dimText = o => { const s = Geo.size(o); return o.shape === 'path' ? `${lengthText(o)}, bredd ${nd(o, o.w)} m` : o.shape === 'circle' ? `Ø ${nd(o, s.w)} m` : `${nd(o, s.w)} × ${nd(o, s.l)} m`; };
+    const lines = list => list.map(pts => 'M' + pointList(pts).replace(/ /g, 'L')).join('');
+    // A path is filled part by part in one go, and its edge is drawn on its own so that no joints show.
+    const pathSvg = (o, cls) => `<path class="map-ns ${cls} map-fill-only" d="${lines(Geo.parts(o))}"/><path class="map-ns ${cls} map-edge-only" d="${lines(Geo.rim(o))}"/>`;
+    const shapeSvg = (o, cls) => (o.shape === 'path' ? pathSvg(o, cls) : o.shape === 'circle' ? `<circle class="map-ns ${cls}" cx="${o.x}" cy="${o.y}" r="${o.r}"/>` : `<polygon class="map-ns ${cls}" points="${pointList(Geo.footprint(o))}"/>`);
 
     // The status depends on the season's sun, which is costly to work out for every frame of a drag.
     let statuses = new Map();
@@ -360,7 +369,7 @@ const PlotMap = (() => { // KARTA:karta
       const flat = o => !Sun.DEFAULT_HEIGHT[o.type];
       h += order.filter(flat).map(object).join('') + (layers.sun ? sunSvg() : '') + order.filter(o => !flat(o)).map(object).join('');
       h += `<polygon class="map-ns map-edge" points="${pointList(c)}"/>`;
-      const s = selected(); if (s) h += shapeSvg(s, 'map-halo') + shapeSvg(s, 'map-selected');
+      const s = selected() || (brush && brush.id && Model.getObject(S(), brush.id)); if (s) h += shapeSvg(s, 'map-halo') + shapeSvg(s, 'map-selected');
       world.innerHTML = h;
     }
     function gridSvg(p) {
@@ -380,9 +389,10 @@ const PlotMap = (() => { // KARTA:karta
       const s = Geo.size(o), a = Math.max(s.w / 2, MIN_HALF / view.z), b = Math.max(s.l / 2, MIN_HALF / view.z);
       return [[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([sx, sy]) => ({ sx, sy, p: toScreen(...Geo.local(o, sx * a, sy * b)) }));
     }
-    const cornerPoints = () => (corners.id ? Geo.footprint(selected()) : plot().outline);
+    const onLine = () => !!corners.id && selected().shape === 'path'; // the corners are the points of a line, which does not close
+    const cornerPoints = () => (onLine() ? Geo.centreLine(selected()) : corners.id ? Geo.footprint(selected()) : plot().outline);
     // Midpoints where a corner can be added, left out where they would crowd the corners.
-    const midPoints = pts => pts.map((a, i) => ({ i, p: mid(a, pts[(i + 1) % pts.length]), len: dist(a, pts[(i + 1) % pts.length]) })).filter(q => q.len >= 60);
+    const midPoints = pts => pts.map((a, i) => ({ i, p: mid(a, pts[(i + 1) % pts.length]), len: dist(a, pts[(i + 1) % pts.length]) })).filter(q => q.len >= 60 && !(onLine() && q.i === pts.length - 1));
 
     // Everything that keeps its size on screen: names, measurements and handles.
     function drawOver() { // KARTA:karta-namn
@@ -433,6 +443,7 @@ const PlotMap = (() => { // KARTA:karta
         // Biggest first; a name that would collide is left out until the user zooms in.
         shown.sort((q, r) => Geo.area(r.o) - Geo.area(q.o)).forEach(({ o, b, name, grows }) => {
           if (o.id === sel) return;
+          if (o.shape === 'path') { lineName(o, name); return; }
           const w = b.x1 - b.x0, cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2, inside = o.shape !== 'circle' && w > name.length * 7.4 + 2 && b.y1 - b.y0 > 24, number = name.match(/^(.*\S)\s+(\d+)$/);
           if (inside && (grows ? (h += text(cx, cy, name), true) : place(cx, cy, name))) return;
           if (!inside && view.z >= 20 && place(cx, o.shape === 'circle' && b.y1 - b.y0 > 60 ? cy + 18 : b.y1 + 12, name)) return;
@@ -447,19 +458,34 @@ const PlotMap = (() => { // KARTA:karta
         });
         const out = h; h = start; return out;
       }
+      // The middle of a bent line's box may lie beside it, so its name goes halfway along it: on the line if it is wide enough, else next to it.
+      function lineName(o, name) {
+        const m = Geo.lineMiddle(Geo.centreLine(o)), [x, y] = toScreen(...m.at), f = toFrame(m.dir[0], m.dir[1], view.rot), r = o.w / 2 * view.z;
+        if (r >= 11 && Geo.lineLength(o.points) * view.z > 40) { place(x, y, name); return; }
+        if (view.z < 20) return;
+        const out = r + Math.abs(f[1]) * name.length * 3.7 + Math.abs(f[0]) * 8.5 + 4, side = f[0] < 0 ? -1 : 1; // below the line if there is room, otherwise above it
+        if (!place(x + f[1] * side * out, y + f[0] * side * out, name)) place(x - f[1] * side * out, y - f[0] * side * out, name);
+      }
 
       if (pill) {
         const { hs, t, w, x, y } = pill, size = Geo.size(s);
-        if (s.shape !== 'circle' && Math.min(size.w, size.l) / 2 * view.z < MIN_HALF) h += `<polygon class="map-frame" points="${pointList(hs.map(q => q.p))}"/>`;
+        if (s.shape === 'path' || (s.shape !== 'circle' && Math.min(size.w, size.l) / 2 * view.z < MIN_HALF)) h += `<polygon class="map-frame" points="${pointList(hs.map(q => q.p))}"/>`;
         if (s.shape === 'circle' && s.r * view.z < 36) h += `<path class="map-frame" d="M${hs[1].p.join(' ')}L${hs[0].p.join(' ')}"/>`;
         h += `<rect class="map-pill" x="${x - w / 2}" y="${y - 13}" width="${w}" height="26" rx="13"/><text class="map-pill-text" x="${x}" y="${y + 0.5}">${t}</text>`;
         hs.filter(q => !q.hidden).forEach(q => { h += knob(q.p); });
       }
       if (kind === 'corners') {
         const pts = cornerPoints().map(q => toScreen(q[0], q[1]));
-        if (corners.id) { const f = Geo.footprint(s); sideLabels(pts, i => dist(f[i], f[(i + 1) % f.length])); }
+        if (onLine()) h += `<polyline class="map-centre" points="${pointList(pts)}"/>`;
+        else if (corners.id) { const f = Geo.footprint(s); sideLabels(pts, i => dist(f[i], f[(i + 1) % f.length])); }
         midPoints(pts).forEach(({ p: [x, y] }) => { h += `<circle class="map-plus" cx="${x}" cy="${y}" r="9"/><path class="map-plus-sign" d="M${x - 4} ${y}h8M${x} ${y - 4}v8"/>`; });
-        pts.forEach((q, i) => { h += knob(q, i === corners.pick ? 'map-knob-on' : '', 11); });
+        pts.forEach((q, i) => { h += knob(q, i === corners.pick ? 'map-knob-on' : '', onLine() ? 8 : 11); }); // the points of a line can lie close together
+      }
+      if (brush) {
+        if (g && g.mode === 'brush') {
+          const w = g.target.end ? g.target.end.o.w : brush.w, line = pointList(g.stroke.map(q => toScreen(q[0], q[1])));
+          h += `<polyline class="map-stroke map-stroke-edge" points="${line}" stroke-width="${w * view.z + 4}"/><polyline class="map-stroke map-stroke-${brush.type}" points="${line}" stroke-width="${w * view.z}"/>`;
+        } else lineEnds().forEach(q => { h += knob(q.p, '', 7); });
       }
       if (draw) {
         const pts = draw.points.map(q => toScreen(q[0], q[1])), closed = kind === 'fixed';
@@ -481,14 +507,14 @@ const PlotMap = (() => { // KARTA:karta
       $('.map-compass g').setAttribute('transform', `rotate(${-view.rot} 24 24)`);
     }
     function drawControls() {
-      const empty = !plot() && !draw, busy = !!draw;
+      const empty = !plot() && !draw, busy = !!(draw || brush);
       if (setupEl.hidden && empty) setupEl.innerHTML = `<div><h2>Rita in din tomt</h2><p>Kartan visar tomten i rätt mått, med odlingslådor, hus och träd. Välj hur du vill börja. Allt går att ändra efteråt.</p><div class="map-choice">${setupChoices()}</div></div>`;
       setupEl.hidden = !empty;
       ['.map-tools', '.map-compass', '.map-zoom'].forEach(q => { $(q).hidden = empty; });
       $('.map-compass').hidden = empty || tracing();
       scaleBar.hidden = empty || tracing();
       $('.map-add').hidden = empty || !!panel || busy;
-      $('[data-map-a=undo]').disabled = draw ? !draw.points.length || mode() === 'fixed' : !store.canUndo;
+      $('[data-map-a=undo]').disabled = draw ? !draw.points.length || mode() === 'fixed' : brush ? !strokesDone() : !store.canUndo;
       $('[data-map-a=layers]').disabled = $('[data-map-a=menu]').disabled = busy;
       const chip = $('.map-sunchip'); chip.hidden = empty || busy || !layers.sun || (panel && panel.kind === 'layers') || H - cover < 200;
       chip.innerHTML = icon('sun') + esc(sunText());
@@ -524,6 +550,7 @@ const PlotMap = (() => { // KARTA:karta
     function scaleView(k) { finishAnim(); view.cx *= k; view.cy *= k; view.z /= k; }
     function undo() {
       if (draw) { if (mode() === 'draw') { draw.points.pop(); drawAll(); syncPanel(); } return; }
+      if (brush) { if (g && g.mode === 'brush') { dropStroke(); return; } if (!strokesDone()) return; }
       leaveField(); finishAnim();
       own = true; const r = store.undo(); own = false;
       if (!r.ok) { toast(r.message); return; }
@@ -542,6 +569,7 @@ const PlotMap = (() => { // KARTA:karta
       }
       if (sel && !selected() && !own) { if (panel) closePanel(); else setSel(null); }
       if (corners && !corners.id && !plot()) closePanel();
+      if (brush && (!plot() || (brush.id && !Model.getObject(S(), brush.id)))) closePanel();
       drawAll();
       if (!editing() && !syncTimer) syncTimer = setTimeout(syncPanel, 50);
     });
@@ -555,6 +583,7 @@ const PlotMap = (() => { // KARTA:karta
     // What a drag from this point would do.
     function pickTarget(p) { // KARTA:karta-grepp
       const kind = mode();
+      if (kind === 'brush') return { kind: 'brush', end: lineEnds().map(q => ({ ...q, d: dist(q.p, p) })).filter(q => q.d <= Math.max(GRAB_PX, q.o.w / 2 * view.z)).sort((a, b) => a.d - b.d)[0] };
       if (kind === 'draw' && draw.points.length) {
         const n = nearest(draw.points.map(q => toScreen(q[0], q[1])), p);
         return n.d <= 24 ? { kind: 'dot', i: n.i } : { kind: 'pan' };
@@ -566,9 +595,9 @@ const PlotMap = (() => { // KARTA:karta
       }
       const o = kind === 'select' && selected();
       if (o) {
-        const h = handles(o).filter(q => !q.hidden).map(q => ({ ...q, d: dist(q.p, p) })).sort((a, b) => a.d - b.d)[0], s = Geo.size(o);
+        const h = handles(o).filter(q => !q.hidden).map(q => ({ ...q, d: dist(q.p, p) })).sort((a, b) => a.d - b.d)[0];
         if (h.d <= 24 && h.d < dist(toScreen(o.x, o.y), p)) return { kind: 'size', handle: h };
-        if (Geo.pointDistance(o, toWorld(...p)) * view.z <= clamp((44 - Math.min(s.w, s.l) * view.z) / 2, 4, 22)) return { kind: 'move' };
+        if (Geo.pointDistance(o, toWorld(...p)) * view.z <= clamp((44 - Geo.thickness(o) * view.z) / 2, 4, 22)) return { kind: 'move' };
       }
       return { kind: 'pan' };
     }
@@ -585,6 +614,7 @@ const PlotMap = (() => { // KARTA:karta
       if (pointers.size === 2) {
         // A pinch whose first finger landed on the object nudges it first: take that nudge back.
         if (editing()) endEdit(dist(g.p0, g.p) < 24);
+        else if (g && g.mode === 'brush') dropStroke();
         startPinch(); return;
       }
       g = { mode: 'wait', id: e.pointerId, p0: p, p, target: pickTarget(p), c0: [view.cx, view.cy] };
@@ -604,14 +634,47 @@ const PlotMap = (() => { // KARTA:karta
         g.w0 = toWorld(...g.p0);
         g.mode = g.target.kind;
         if (g.mode === 'corner' && g.target.addAfter !== undefined) { const r = addCornerTo(S(), g.target.addAfter); g.start = r.ok ? r.state : null; if (!r.ok) g.mode = 'pan'; }
+        if (g.mode === 'brush' && !startStroke()) return;
         if (editing()) { g.base = S(); g.start = g.start || g.base; if (corners) corners.pick = g.target.i; dodge(true); }
       }
       if (g.mode === 'pan') { const v = vecToWorld(p[0] - g.p0[0], p[1] - g.p0[1]); view.cx = g.c0[0] - v[0]; view.cy = g.c0[1] - v[1]; clampView(); viewChanged(); return; }
       if (g.mode === 'dot') { draw.points[g.target.i] = snap(toWorld(...p)); drawAll(); return; }
-      if (editing()) { follow(); startAutoPan(); }
+      if (editing() || g.mode === 'brush') { follow(); startAutoPan(); }
+    }
+
+    // ---------- Drawing lines with a finger (B32) ----------
+
+    // The ends that a new stroke can continue from, in screen coordinates.
+    function lineEnds() {
+      return S().objects.filter(o => o.shape === 'path' && (brush.id ? o.id === brush.id : o.type === brush.type))
+        .flatMap(o => { const line = Geo.centreLine(o); return [0, 1].map(end => { const at = line[end ? line.length - 1 : 0]; return { o, end, at, p: toScreen(at[0], at[1]) }; }); });
+    }
+    const brushWidth = () => (brush.id ? Model.getObject(S(), brush.id).w : brush.w);
+    const strokesDone = () => store.canUndo && S() !== brush.start;
+    function startStroke() {
+      const { end } = g.target;
+      if (!brush) { g = null; return false; } // closed from outside while the finger was down
+      if (brush.id && !end) { g = null; toast('Börja vid en av linjens ändar.'); return false; }
+      g.stroke = [end ? end.at : g.w0]; g.gap = end ? [end.at[0] - g.w0[0], end.at[1] - g.w0[1]] : [0, 0]; g.fade = 4 * Math.hypot(...g.gap);
+      dodge(true); return true;
+    }
+    // A continued line goes on from its end although the finger landed beside it. The gap between the two closes
+    // over a short distance, so that no kink shows.
+    function followStroke() {
+      const f = toWorld(...g.p), left = g.fade ? Math.max(0, 1 - dist(f, g.w0) / g.fade) : 0, w = [f[0] + g.gap[0] * left, f[1] + g.gap[1] * left];
+      if (!left) g.fade = 0;
+      if (dist(w, g.stroke[g.stroke.length - 1]) * view.z >= 2) { g.stroke.push(w); schedule(); }
+    }
+    function dropStroke() { g = null; cancelAnimationFrame(panRaf); panRaf = 0; dodge(false); drawAll(); }
+    function endStroke() { // KARTA:karta-pensel-slut
+      const { stroke, target: { end } } = g, line = Geo.simplify(stroke, Math.max(STROKE_M, STROKE_PX / view.z));
+      dropStroke();
+      if (Geo.lineLength(line) * view.z < TAP_PX) { toast(BRUSH_HINT); return; }
+      apply(end ? Model.extendPath(S(), end.o.id, end.end, line.slice(1)) : Model.addPath(S(), brush.type, line, brush.w));
     }
     // Shows the edit with the finger where it is now. Counted in the world, so that it holds when the map moves too.
     function follow() {
+      if (g.mode === 'brush') { followStroke(); return; }
       const w = toWorld(...g.p), dx = w[0] - g.w0[0], dy = w[1] - g.w0[1], t = g.target, from = g.start;
       const r = g.mode === 'move' ? Model.moveObject(from, sel, dx, dy)
         : g.mode === 'corner' ? (corners.id ? Model.moveCorner(from, corners.id, t.i, dx, dy) : Model.movePlotCorner(from, t.i, dx, dy))
@@ -630,16 +693,16 @@ const PlotMap = (() => { // KARTA:karta
     }
 
     // Near the edge of the map the view follows an object that is dragged. A drag that starts there does not
-    // count until the finger has moved further out.
+    // count until the finger has moved further out. A line is followed more slowly, because it has to be steered.
     let panRaf = 0;
     function edgePush() {
       const f = (v, max, v0) => (v < EDGE_PX && v < v0 - 6 ? -Math.min(1, (EDGE_PX - v) / EDGE_PX) : v > max - EDGE_PX && v > v0 + 6 ? Math.min(1, (v - max + EDGE_PX) / EDGE_PX) : 0);
       return [f(g.p[0], W, g.p0[0]), f(g.p[1], H, g.p0[1])];
     }
     function autoPan(ms) { // KARTA:karta-kantskroll
-      if (!editing()) return false;
+      if (!editing() && !(g && g.mode === 'brush')) return false;
       const [x, y] = edgePush(); if (!x && !y) return false;
-      const v = vecToWorld(x * ms * EDGE_SPEED, y * ms * EDGE_SPEED); view.cx += v[0]; view.cy += v[1]; clampView();
+      const speed = EDGE_SPEED * (g.mode === 'brush' ? 0.4 : 1), v = vecToWorld(x * ms * speed, y * ms * speed); view.cx += v[0]; view.cy += v[1]; clampView();
       follow(); viewChanged();
       return true;
     }
@@ -661,12 +724,14 @@ const PlotMap = (() => { // KARTA:karta
       }
       if (g.id !== e.pointerId) return;
       if (g.mode === 'wait') { const { p0, target } = g; g = null; if (!cancelled) tap(p0, target); return; }
+      if (g.mode === 'brush') { if (cancelled || !brush) dropStroke(); else endStroke(); return; }
       if (editing()) { endEdit(false); return; }
       const wasDot = g.mode === 'dot'; g = null; if (wasDot) syncPanel();
     }
     function tap(p, target) { // KARTA:karta-tryck
       const kind = mode();
       if (kind === 'fixed') return;
+      if (kind === 'brush') { toast(BRUSH_HINT); return; }
       if (kind === 'draw') {
         if (target.kind === 'dot') { if (target.i === 0 && draw.points.length > 2) finishDraw(); return; }
         draw.points.push(snap(toWorld(...p))); drawAll(); syncPanel(); return;
@@ -706,7 +771,7 @@ const PlotMap = (() => { // KARTA:karta
     function select(id, delayed) {
       if (!Model.getObject(S(), id)) return false;
       leaveField(); clearTimeout(sheetTimer); sheetTimer = 0;
-      corners = null; draw = null; setSel(id); drawAll();
+      corners = null; draw = null; brush = null; setSel(id); drawAll();
       if (delayed && !still && !panel) sheetTimer = setTimeout(openObject, DOUBLE_MS); else openObject();
       return true;
     }
@@ -735,18 +800,18 @@ const PlotMap = (() => { // KARTA:karta
       return { short: `${Sun.BUCKET_LABEL[s.bucket]}, uppskattat`, long: `${Sun.BUCKET_LABEL[s.bucket]}: cirka ${n1(s.approxHours)} soltimmar per dag i snitt, april till september. Det är en uppskattning efter höjden på det som står runt om.` };
     }
     function objectHtml() { // KARTA:karta-objektblad
-      const o = selected(), t = PALETTE[o.type], s = Geo.size(o), circle = o.shape === 'circle', season = t.growing ? seasonText(o) : null;
+      const o = selected(), t = PALETTE[o.type], s = Geo.size(o), circle = o.shape === 'circle', path = o.shape === 'path', season = t.growing ? seasonText(o) : null;
       const folded = t.growing && options.renderGrowing;
       const head = folded ? `<button type="button" class="map-placehead" data-map-a="place" aria-expanded="${placeOpen}"><span><b>Plats och mått</b><small>${dimText(o)}${season ? ' · ' + season.short : ''}</small></span>${icon('down')}</button>` : '';
       if (folded && !placeOpen) return head;
       let f = t.growing ? `<div class="map-full">${textField('data-map-name maxlength="40"', 'Namn', Model.displayName(o), '')}</div>` : '';
-      f += circle ? stepper(o, 'd', o.type === 'trad' ? 'Krona Ø (m)' : 'Diameter (m)', nd(o, s.w), o.type === 'trad' ? 0.5 : 0.1) : stepper(o, 'w', 'Bredd (m)', nd(o, s.w), 0.1) + stepper(o, 'l', 'Längd (m)', nd(o, s.l), 0.1);
+      f += circle ? stepper(o, 'd', o.type === 'trad' ? 'Krona Ø (m)' : 'Diameter (m)', nd(o, s.w), o.type === 'trad' ? 0.5 : 0.1) : path ? stepper(o, 'w', 'Bredd (m)', nd(o, o.w), 0.1) + `<div class="map-cell"><span class="map-cap">Längd</span><div class="map-fact">${lengthText(o)}</div></div>` : stepper(o, 'w', 'Bredd (m)', nd(o, s.w), 0.1) + stepper(o, 'l', 'Längd (m)', nd(o, s.l), 0.1);
       if (t.height) f += stepper(o, 'height', 'Höjd (m)', n2(Sun.heightOf(o)), o.type === 'buske' || o.type === 'hack' ? 0.1 : 0.5);
-      f += `<label class="${circle ? (t.height ? 'map-full' : '') : t.height ? '' : 'map-full'}"><span class="map-cap">Typ</span><select class="map-field" data-map-type>${Object.keys(PALETTE).map(k => `<option value="${k}"${k === o.type ? ' selected' : ''}>${PALETTE[k].label}</option>`).join('')}</select></label>` + speciesField(o);
+      f += `<label class="${circle ? (t.height ? 'map-full' : '') : t.height ? '' : 'map-full'}"><span class="map-cap">Typ</span><select class="map-field" data-map-type>${Object.keys(PALETTE).filter(k => !path || PALETTE[k].line).map(k => `<option value="${k}"${k === o.type ? ' selected' : ''}>${PALETTE[k].label}</option>`).join('')}</select></label>` + speciesField(o);
       const turn = circle ? '' : btn('rotl', icon('left') + 'Rotera', '', 'aria-label="Rotera 15 grader åt vänster"') + btn('rotr', icon('right') + 'Rotera', '', 'aria-label="Rotera 15 grader åt höger"');
       const approx = !o.approx ? '' : t.growing ? 'Platsen är ungefärlig. Dra lådan dit den står.' : 'Ungefärlig, uppmätt från flygfoto.';
       return `${head}<div class="map-fields">${f}</div><div class="map-acts">${turn}${btn('duplicate', icon('copy') + 'Duplicera')}${btn('delete', icon('bin') + 'Ta bort', 'map-danger')}</div>
-        ${o.shape === 'poly' || FREE_FORM[o.type] ? btn('objectcorners', icon('shape') + 'Ändra formens hörn', 'map-wide') : ''}
+        ${path ? `<div class="map-btnrow map-btnfit">${btn('objectcorners', icon('points') + 'Ändra linjens punkter')}${btn('drawon', icon('brush') + 'Rita vidare')}</div>` : o.shape === 'poly' || FREE_FORM[o.type] ? btn('objectcorners', icon('shape') + 'Ändra formens hörn', 'map-wide') : ''}
         ${season ? `<p class="map-note">${season.long}</p>` : ''}${approx ? `<p class="map-note">${approx}</p>` : ''}`;
     }
 
@@ -781,12 +846,24 @@ const PlotMap = (() => { // KARTA:karta
     }
 
     function cornersHtml() {
-      const o = corners.id && selected(), n = o ? Geo.footprint(o).length : plot().outline.length, area = o ? Geo.area(o) : Model.plotArea(plot());
+      const o = corners.id && selected();
+      if (o && o.shape === 'path') {
+        return `<p class="map-note map-note-first">Dra i en vit punkt för att flytta den. Tryck på ett plus för att lägga till en punkt. Tryck på en vit punkt för att kunna ta bort den.</p>
+        <div class="map-sides"><span>Längd <b>${lengthText(o)}</b></span><span>Punkter <b>${o.points.length}</b></span></div>
+        <div class="map-btnrow">${btn('dropcorner', icon('bin') + 'Ta bort punkt', 'map-danger', corners.pick == null || o.points.length <= 2 ? 'disabled' : '')}${btn('cornersdone', 'Klar', 'map-main')}</div>`;
+      }
+      const n = o ? Geo.footprint(o).length : plot().outline.length, area = o ? Geo.area(o) : Model.plotArea(plot());
       return `<p class="map-note map-note-first">Dra i en vit punkt för att flytta hörnet. Tryck på ett plus för att lägga till ett hörn. Tryck på en vit punkt för att kunna ta bort den.${o ? '' : ' Hus, träd och lådor ligger kvar.'}</p>
         <div class="map-sides"><span>Yta <b>${o ? n1(area) + ' m²' : m2(area)}</b></span><span>Hörn <b>${n}</b></span></div>
         <div class="map-btnrow">${btn('dropcorner', icon('bin') + 'Ta bort hörn', 'map-danger', corners.pick == null || n <= 3 ? 'disabled' : '')}${btn('cornersdone', 'Klar', 'map-main')}</div>`;
     }
 
+    function brushHtml() { // KARTA:karta-pensel-blad
+      const text = brush.id ? 'Dra vidare från någon av linjens ändar, markerade med vita punkter.' : 'Dra med ett finger. Börja vid en vit punkt för att förlänga en linje.';
+      return `<p class="map-note map-note-first">${text} Två fingrar flyttar och zoomar.</p>
+        <div class="map-fields">${stepper(null, 'brush', 'Bredd (m)', n2(brushWidth()), 0.1)}${brush.id ? '' : `<div class="map-cell"><span class="map-cap">&nbsp;</span>${btn('straight', 'Rak bit i stället', '', 'style="width:100%;padding:0 6px"')}</div>`}</div>
+        <div class="map-btnrow">${btn('undo', 'Ångra senaste', '', strokesDone() ? '' : 'disabled')}${btn('brushdone', 'Klar', 'map-main')}</div>`;
+    }
     function drawHtml() {
       const n = draw.points.length, enough = n > 2, area = enough ? Geo.polyArea(draw.points) : 0;
       const text = !n ? (draw.trace ? 'Tryck på tomtens första hörn i fotot. Flytta med ett finger och nyp för att zooma.' : 'Tryck på kartan där det första hörnet ska vara.')
@@ -807,7 +884,8 @@ const PlotMap = (() => { // KARTA:karta
       object: { title: objectTitle, html: objectHtml, snaps: ['peek', 'half', 'full'], label: 'Valt objekt' },
       layers: { title: () => 'Lager', html: layersHtml, snaps: ['peek', 'half', 'full'] },
       size: { title: () => 'Tomtens mått', html: sizeHtml, snaps: ['peek', 'half', 'full'] },
-      corners: { title: () => (corners.id ? 'Ändra hörn: ' + Model.displayName(selected()) : 'Justera tomtgränsen'), html: cornersHtml },
+      corners: { title: () => (corners.id ? (onLine() ? 'Ändra punkter: ' : 'Ändra hörn: ') + Model.displayName(selected()) : 'Justera tomtgränsen'), html: cornersHtml },
+      brush: { title: () => (brush.id ? 'Rita vidare: ' + Model.displayName(Model.getObject(S(), brush.id)) : 'Rita ' + PALETTE[brush.type].label.toLowerCase()), html: brushHtml, locked: true },
       draw: { title: () => (draw.trace ? 'Rita av tomten' : 'Rita fri form'), html: drawHtml, locked: true },
       tracesize: { title: () => 'Hur stor är tomten?', html: traceSizeHtml, locked: true }
     };
@@ -823,6 +901,7 @@ const PlotMap = (() => { // KARTA:karta
       if (kind !== 'object' && !(kind === 'corners' && corners.id)) setSel(null);
       if (kind !== 'corners') corners = null;
       if (kind !== 'draw' && kind !== 'tracesize') draw = null;
+      if (kind !== 'brush') brush = null;
       if (kind !== 'object') placeOpen = false;
       panel = p;
       p.h = Sheet.open({
@@ -844,7 +923,7 @@ const PlotMap = (() => { // KARTA:karta
     function closePanel() { if (panel && panel.h) panel.h.close(); }
     function panelClosed(p) {
       const refit = p.kind === 'size' || (p.kind === 'layers' && isFitted()) || (p.kind === 'corners' && !corners.id), traced = tracing();
-      panel = null; corners = null; draw = null; placeOpen = false; cover = 0; setSel(null);
+      panel = null; corners = null; draw = null; brush = null; placeOpen = false; cover = 0; setSel(null);
       if (traced) jumpToFit(); else if (refit && plot()) fitView();
       drawAll();
     }
@@ -862,7 +941,7 @@ const PlotMap = (() => { // KARTA:karta
     }
     function syncPanel() {
       clearTimeout(syncTimer); syncTimer = 0;
-      const p = panel; if (destroyed || !p || !p.h || editing()) return;
+      const p = panel; if (destroyed || !p || !p.h || editing() || (g && g.mode === 'brush')) return;
       if (p.kind === 'object') {
         const o = selected(); if (!o) return;
         if (Model.isGrowing(o.type)) renderGrow(p); else { p.grow.replaceChildren(); p.seen = null; }
@@ -899,11 +978,11 @@ const PlotMap = (() => { // KARTA:karta
     }
     const replaceNote = () => (plot() ? '<p class="map-note map-note-first">Den nuvarande tomtgränsen ersätts. Lådor och andra objekt ligger kvar och kan flyttas efteråt.</p>' : '');
     const MODALS = { // KARTA:karta-dialoger
-      add: () => ['Lägg till', `<div class="map-palette">${Object.entries(PALETTE).map(([k, t]) => `<button type="button" data-map-add="${k}">${typeIcon(k)}<span><b>${t.label}</b><small>${t.shape === 'circle' ? 'Ø ' + n1(2 * t.r) : n1(t.w) + ' × ' + n1(t.l)} m</small></span></button>`).join('')}
+      add: () => ['Lägg till', `<div class="map-palette">${Object.entries(PALETTE).map(([k, t]) => `<button type="button" data-map-add="${k}">${typeIcon(k)}<span><b>${t.label}</b><small>${t.line ? 'Ritas för hand' : (t.shape === 'circle' ? 'Ø ' + n1(2 * t.r) : n1(t.w) + ' × ' + n1(t.l)) + ' m'}</small></span></button>`).join('')}
         <button type="button" class="map-full" data-map-a="freeform"><svg viewBox="0 0 34 34" aria-hidden="true"><path class="map-o map-t-altan" d="M4 12L17 4l13 9-4 16H9z"/></svg><span><b>Rita fri form</b><small>Tryck ut hörnen på en byggnad, altan, grusyta eller bädd</small></span></button></div>`],
       menu: () => ['Meny', menuRow('setup', 'Tomt och mått', 'Tomtens storlek, gräns och nya tomter') + menuRow('help', 'Så fungerar kartan')],
       help: () => ['Så fungerar kartan', `<p class="map-note map-note-first">Dra med ett finger för att flytta kartan och nyp med två fingrar för att zooma. Dubbeltryck zoomar in.</p>
-        <p class="map-note">Tryck på en låda eller något annat för att välja det. Dra sedan i det för att flytta det, eller i de vita punkterna för att ändra storlek.</p><p class="map-note">Kompassen växlar mellan norr uppåt och tomten upprätt. Ångra tar tillbaka det senaste du gjorde, även grödor.</p>`],
+        <p class="map-note">Tryck på en låda eller något annat för att välja det. Dra sedan i det för att flytta det, eller i de vita punkterna för att ändra storlek.</p><p class="map-note">Grus/gång och häck ritas med fingret efter att du har valt dem under Lägg till.</p><p class="map-note">Kompassen växlar mellan norr uppåt och tomten upprätt. Ångra tar tillbaka det senaste du gjorde, även grödor.</p>`],
       setup: () => ['Tomt och mått', (plot() ? menuRow('size', 'Tomtens mått', `${m2(Model.plotArea(plot()))}, latitud ${n1(plot().latitude)}`) + menuRow('plotcorners', 'Justera tomtgränsen', 'Flytta, lägg till eller ta bort hörn') + '<h3>Byt tomt</h3>' : '') + `<div class="map-choice">${setupChoices()}</div>`],
       rect: () => ['Rektangel', `${replaceNote()}<div class="map-fields">${textField('data-map-rect="w" data-map-enter="rectdone"', 'Bredd, väst till öst (m)', '')}${textField('data-map-rect="l" data-map-enter="rectdone"', 'Längd, syd till norr (m)', '')}</div>
         <p class="map-note">Hörnen går att justera efteråt om tomten är sned.</p><p class="map-error" role="alert"></p>${btn('rectdone', 'Rita in tomten', 'map-main map-wide')}`],
@@ -946,6 +1025,18 @@ const PlotMap = (() => { // KARTA:karta
     function add(type) {
       const p = toWorld(W / 2, (H - cover) / 2), r = apply(Model.addObject(S(), type, p[0], p[1]));
       closeModal(); if (r.ok) select(r.id);
+    }
+    // Drawing mode for the types marked `line`. With an id only that path is continued.
+    function startBrush(type, id = null) { // KARTA:karta-pensel
+      closeModal(); closePanel(); setSel(null);
+      brush = { type, id, w: PALETTE[type].w, start: S() };
+      openPanel('brush');
+    }
+    // The width of the lines to come, or of the line that is being continued.
+    function setBrushWidth(v, key) {
+      if (!(v > 0)) { toast('Skriv ett mått i meter, till exempel 1,2'); return; }
+      if (brush.id) { apply(Model.setDimension(S(), brush.id, 'w', v), key); return; }
+      brush.w = clamp(Math.round(v * 100) / 100, ...Model.PATH_WIDTH); syncPanel();
     }
     function startDraw(state) { // KARTA:karta-fri-form
       closeModal(); closePanel(); setSel(null);
@@ -1072,6 +1163,7 @@ const PlotMap = (() => { // KARTA:karta
       confirmed: () => { const { data } = modal; data.answered = true; closeModal(); data.run(); },
       objectcorners: () => startCorners(sel), plotcorners: () => { closeModal(); startCorners(null); },
       dropcorner: () => { const { id, pick } = corners; if (apply(id ? Model.removeCorner(S(), id, pick) : Model.removePlotCorner(S(), pick)).ok) { corners.pick = null; drawAll(); syncPanel(); } },
+      drawon: () => startBrush(selected().type, sel), straight: () => add(brush.type), brushdone: () => { if (brush.id) select(brush.id); else closePanel(); },
       cornersdone: () => { if (corners.id) select(corners.id); else closePanel(); },
       freeform: () => startDraw({ type: 'altan' }), drawdone: finishDraw, retrace: () => { openPanel('draw'); fitView(); }, tracedone: finishTrace,
       size: () => { closeModal(); sizeSide = plot().roadSide || 0; openPanel('size'); fitView(); }, locate,
@@ -1087,9 +1179,9 @@ const PlotMap = (() => { // KARTA:karta
       const b = e.target.closest('button'); if (!b || b.disabled || b.closest('.map-grow')) return;
       const d = b.dataset;
       if (d.mapA) { leaveField(); ACTIONS[d.mapA](); return; }
-      if (d.mapAdd) add(d.mapAdd);
+      if (d.mapAdd) { if (PALETTE[d.mapAdd].line) startBrush(d.mapAdd); else add(d.mapAdd); } else if (d.mapStep === 'brush') { leaveField(); setBrushWidth(Math.max(0.1, Math.round((brushWidth() + Number(d.by)) * 10) / 10), 'brush'); }
       else if (d.mapStep) {
-        leaveField(); const o = selected(), s = Geo.size(o), key = d.mapStep, now = key === 'height' ? Sun.heightOf(o) : key === 'l' ? s.l : s.w;
+        leaveField(); const o = selected(), s = Geo.size(o), key = d.mapStep, now = key === 'height' ? Sun.heightOf(o) : key === 'l' ? s.l : o.shape === 'path' ? o.w : s.w;
         apply(Model.setDimension(S(), sel, key, Math.max(0.1, Math.round((now + Number(d.by)) * 10) / 10)), sel + key);
       } else if (d.mapLayer) setLayer(d.mapLayer, !layers[d.mapLayer]);
       else if (d.mapNorth) setNorth(d.mapNorth === '1');
@@ -1098,12 +1190,13 @@ const PlotMap = (() => { // KARTA:karta
     listen(root, 'click', onClick);
     function onChange(e) {
       const i = e.target, d = i.dataset, o = selected(); if (i.closest('.map-grow')) return;
+      if (d.mapDim === 'brush') { if (brush) { setBrushWidth(parseNum(i.value)); i.value = n2(brushWidth()); } return; }
       if ('mapName' in d && o) { const r = apply(Model.renameObject(S(), sel, i.value)); if (!r.ok) i.value = Model.displayName(o); } else if ('mapType' in d) {
         i.blur(); const type = i.value, name = Model.displayName(o);
         withConfirm(force => Model.changeType(S(), sel, type, { force }), `Byta typ på ${name}?`, 'Byt ändå', () => {}, () => { i.value = selected().type; });
       } else if ('mapSpecies' in d) { const [kind, species] = i.value.split(':'); apply(Model.setSpecies(S(), sel, species, kind)); } else if (d.mapDim && o) {
         const v = parseNum(i.value), r = apply(v > 0 ? Model.setDimension(S(), sel, d.mapDim, v) : { ok: false, message: 'Skriv ett mått i meter, till exempel 1,2' });
-        const q = r.ok ? selected() : o, s = Geo.size(q); i.value = d.mapDim === 'height' ? n2(Sun.heightOf(q)) : nd(q, d.mapDim === 'l' ? s.l : s.w);
+        const q = r.ok ? selected() : o, s = Geo.size(q); i.value = d.mapDim === 'height' ? n2(Sun.heightOf(q)) : nd(q, d.mapDim === 'l' ? s.l : q.shape === 'path' ? q.w : s.w);
       } else if (d.mapSize) {
         const v = parseNum(i.value), r = apply(d.mapSize === 'area' ? Model.setPlotArea(S(), v) : Model.setPlotSide(S(), sizeSide, v));
         i.value = d.mapSize === 'area' ? Math.round(Model.plotArea(plot())) : n1(Model.sideLength(plot(), sizeSide)); if (r.ok) savePrefsSoon();
@@ -1177,7 +1270,7 @@ const PlotMap = (() => { // KARTA:karta
         setPhoto: async url => { const i = await loadImage(url); return keepPhoto({ url, w: i.naturalWidth, h: i.naturalHeight }); }, tracePhoto: async url => { const i = await loadImage(url); startDraw({ trace: { url, w: i.naturalWidth, h: i.naturalHeight } }); },
         setSun: (date, hour) => { sunDate = date; sunHour = hour; setLayer('sun', true); }, setView: v => { finishAnim(); Object.assign(view, v); drawAll(); }, savePrefs,
         get view() { return { ...view }; }, get size() { return [W, H]; }, get cover() { return cover; }, get mode() { return mode(); }, get sel() { return sel; }, get layers() { return { ...layers }; },
-        get panel() { return panel; }, get modal() { return modal; }, get draw() { return draw; }, get corners() { return corners; }, get photo() { return photo; }, get sun() { return sunImage; }
+        get panel() { return panel; }, get modal() { return modal; }, get draw() { return draw; }, get brush() { return brush; }, get stroke() { return g && g.mode === 'brush' ? g.stroke : null; }, get corners() { return corners; }, get photo() { return photo; }, get sun() { return sunImage; }
       }
     };
   }

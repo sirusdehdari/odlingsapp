@@ -1,7 +1,7 @@
 // Labels and groupings shown in the interface, and the version of the app.
 
 // The same as CACHE_NAME in sw.js; verktyg/test.js checks that they agree.
-const APP_VERSION = 'odlingsapp-v13'; // KARTA:version
+const APP_VERSION = 'odlingsapp-v14'; // KARTA:version
 
 const FAMILY_LABEL = { // KARTA:etiketter
   kal: 'Kålväxter', lok: 'Lökväxter', baljvaxt: 'Baljväxter',
