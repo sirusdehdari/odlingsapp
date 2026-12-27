@@ -1,6 +1,6 @@
 // Must match APP_VERSION in js/etiketter.js, and the list must hold every file that the app loads.
 // verktyg/test.js checks both.
-const CACHE_NAME = 'odlingsapp-v12'; // KARTA:offline
+const CACHE_NAME = 'odlingsapp-v13'; // KARTA:offline
 const ASSETS = [
   './',
   './index.html',

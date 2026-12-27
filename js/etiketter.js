@@ -1,7 +1,7 @@
 // Labels and groupings shown in the interface, and the version of the app.
 
 // The same as CACHE_NAME in sw.js; verktyg/test.js checks that they agree.
-const APP_VERSION = 'odlingsapp-v12'; // KARTA:version
+const APP_VERSION = 'odlingsapp-v13'; // KARTA:version
 
 const FAMILY_LABEL = { // KARTA:etiketter
   kal: 'Kålväxter', lok: 'Lökväxter', baljvaxt: 'Baljväxter',
@@ -29,9 +29,10 @@ const SEASON_NOTE = [
 ];
 
 // Groups that decide the symbol and colour of a crop: [name, background, colour].
+// In the order that the crop picker shows them.
 const CATEGORIES = { // KARTA:kategorier
-  blad: ['Bladgrönt', '#E3F0D8', '#3F6B2B'], rot: ['Rotfrukter', '#FBE4D0', '#A5500F'], kal: ['Kål', '#DDEDE3', '#2F6650'],
-  balj: ['Baljväxter', '#EAF0C9', '#59690F'], frukt: ['Fruktgrönsaker', '#F9DCD5', '#A8361F'], lok: ['Lök', '#F3E8CE', '#7A5A12'],
+  rot: ['Rotfrukter', '#FBE4D0', '#A5500F'], blad: ['Bladgrönt', '#E3F0D8', '#3F6B2B'], kal: ['Kål', '#DDEDE3', '#2F6650'],
+  frukt: ['Fruktgrönsaker', '#F9DCD5', '#A8361F'], balj: ['Baljväxter', '#EAF0C9', '#59690F'], lok: ['Lök', '#F3E8CE', '#7A5A12'],
   ort: ['Örter', '#DFEBDD', '#3C6A45'], bar: ['Bär', '#EFDDEA', '#7E3468'], trad: ['Fruktträd', '#E6E6D2', '#5A5A22']
 };
 const CATEGORY_CROPS = {

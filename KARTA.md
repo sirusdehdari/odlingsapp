@@ -251,7 +251,7 @@ Beslut: B2, B4. Test: självtestet.
 | `KARTA:ui-spara` | `js/ui-delat.js` | `commit` | Sparar en ändring och säger hur det gick |
 | `KARTA:ui-meddelande` | `js/ui-delat.js` | `toast` | Meddelande med Ångra |
 | `KARTA:etiketter` | `js/etiketter.js` | `FAMILY_LABEL` | Namn på familjer, näringskrav, lägen och skötselnivåer |
-| `KARTA:kategorier` | `js/etiketter.js` | `CATEGORIES` | Grödgrupper med färg |
+| `KARTA:kategorier` | `js/etiketter.js` | `CATEGORIES` | Grödgrupper med färg, i den ordning som grödväljaren visar dem |
 
 ### Idag
 Beslut: B4, B17, B24. Test: självtestets grupper Att göra och Första starten.
@@ -267,7 +267,7 @@ Beslut: B4, B6, B7, B8, B25. Test: självtestets grupper Grödor i lådan, Skör
 | Märke | Fil | Namn | Vad |
 |---|---|---|---|
 | `KARTA:ui-lada` | `js/ui-lada.js` | `BoxPanel` | Grödor, skörd, råd, växtföljd och lådans dagbok |
-| `KARTA:ui-lada-valj` | `js/ui-lada.js` | `openPicker` | Välj gröda och datum |
+| `KARTA:ui-lada-valj` | `js/ui-lada.js` | `openPicker` | Välj gröda, med sökning och en rad med grödgrupper, och sedan datum |
 
 ### Grödor och kort
 Beslut: B4, B5, B17, B19.4, B19.5. Test: `test:Kalender som perioder`, självtestets grupper Grödlistan och Kort.

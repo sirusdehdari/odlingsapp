@@ -136,23 +136,36 @@ const BoxPanel = (() => { // KARTA:ui-lada
   // Two steps in one sheet: choose the crop, then the date with the advice that follows from it.
   function openPicker(objectId, ctx, cropId = null) { // KARTA:ui-lada-valj
     const { store, today, save } = ctx, name = Model.displayName(Model.getObject(store.state, objectId));
-    let body = null, query = '', chosen = cropId, plantedDate = Season.dateStr(Season.toDate(today()));
+    const groups = Object.keys(CATEGORIES).filter(c => Ui.ITEMS.some(it => it.kind === 'gronsak' && it.cat === c));
+    let body = null, query = '', cat = '', chosen = cropId, plantedDate = Season.dateStr(Season.toDate(today()));
     const sheet = Sheet.open({ id: 'valj-groda', title: `Lägg till i ${name}`, snaps: ['full'], render: el => { body = el; if (chosen) drawDate(); else drawList(); body.scrollTop = 0; } });
 
     function drawList() {
-      body.innerHTML = `<div class="sheet-sticky"><label class="search">${icon('sok')}<input type="search" placeholder="Sök gröda" aria-label="Sök gröda" autocomplete="off" enterkeyhint="search" value="${esc(query)}"></label></div><div class="picklist">${listHtml()}</div>`;
+      body.innerHTML = `<div class="sheet-sticky"><label class="search">${icon('sok')}<input type="search" placeholder="Sök gröda" aria-label="Sök gröda" autocomplete="off" enterkeyhint="search" value="${esc(query)}"></label>
+        <div class="chips cats" role="group" aria-label="Grödgrupp">${['', ...groups].map(c => `<button type="button" data-act="cat" data-v="${c}"><span>${c ? CATEGORIES[c][0] : 'Alla'}</span></button>`).join('')}</div></div><div class="picklist">${listHtml()}</div>`;
+      markCat();
     }
+    // Shows which group is chosen, with its button in the middle of the row where there is room.
+    function markCat() {
+      const row = body.querySelector('.cats');
+      row.querySelectorAll('button').forEach(b => {
+        const on = b.dataset.v === cat; b.setAttribute('aria-pressed', on);
+        if (on) { const r = row.getBoundingClientRect(), k = b.getBoundingClientRect(); row.scrollLeft += k.left + k.width / 2 - r.left - r.width / 2; }
+      });
+    }
+    function redrawList() { body.querySelector('.picklist').innerHTML = listHtml(); body.scrollTop = 0; }
     function listHtml() {
       const state = store.state, date = today(), sun = Sun.seasonFor(state, Model.getObject(state, objectId));
       const best = Advice.sowCandidates(state, objectId, date), dark = it => Advice.sunConflict(it.data, sun);
       // Within each group, crops that want more sun than the place gives come last.
-      const hits = Ui.ITEMS.filter(it => it.kind === 'gronsak' && Ui.matches(it, query)).sort((a, b) => dark(a) - dark(b));
+      const found = Ui.ITEMS.filter(it => it.kind === 'gronsak' && Ui.matches(it, query)), hits = found.filter(it => !cat || it.cat === cat).sort((a, b) => dark(a) - dark(b));
       const now = it => Season.canStartNow(it.data, date);
       const line = it => {
         const p = Season.nextStartPeriod(it.data, date), when = now(it) ? `${Season.startVerb(it.data, date)} nu` : p === null ? it.periods[Season.currentPeriodIndex(date)].label : `${it.periods[p].label}, ${Season.PERIOD_LABELS[p].toLowerCase()}`;
         return `<button type="button" class="crow" data-act="choose" data-v="${it.id}">${Ui.categoryIcon(it.cat)}<span class="txt"><span class="t">${esc(it.name)}</span><span class="m">${when}${dark(it) ? ' · vill ha mer sol' : ''}</span></span>${icon('chev', 'chev')}</button>`;
       };
       const group = (title, items) => (items.length ? `<h3 class="sub">${title}</h3><div class="card">${items.map(line).join('')}</div>` : '');
+      if (!hits.length && found.length) return `<div class="empty"><p>Ingen träff bland ${Ui.lower(CATEGORIES[cat][0])}.</p><button type="button" class="btn sec" data-act="cat" data-v="">Visa alla grupper</button></div>`;
       if (!hits.length) return '<p class="empty">Ingen gröda matchar sökningen.</p>';
       return group('Förslag för den här platsen', best.map(Ui.item).filter(it => hits.includes(it)))
         + group('Går att så eller plantera nu', hits.filter(it => now(it) && !best.includes(it.id)))
@@ -170,10 +183,13 @@ const BoxPanel = (() => { // KARTA:ui-lada
         ${mine(advice.warnings).map(w => `<p class="advice warn">${esc(w.text)}</p>`).join('')}${mine(advice.tips).map(t => `<p class="advice tip">${esc(t.text)}</p>`).join('')}`;
     }
     body.addEventListener('input', e => {
-      if (e.target.type === 'search') { query = e.target.value; body.querySelector('.picklist').innerHTML = listHtml(); body.scrollTop = 0; }
+      if (e.target.type === 'search') { query = e.target.value; redrawList(); }
       if (e.target.type === 'date') { plantedDate = e.target.value; body.querySelector('.outcome').innerHTML = outcomeHtml(); }
     });
+    // Choosing a group leaves the focus, and with it the keyboard, in the search field.
+    body.addEventListener('mousedown', e => { if (e.target.closest('[data-act="cat"]')) e.preventDefault(); });
     Ui.wire(body, {
+      cat: c => { cat = cat === c ? '' : c; markCat(); redrawList(); },
       choose: id => { chosen = id; sheet.setContent(); },
       back: () => { chosen = null; sheet.setContent(); },
       card: id => CropCard.open(id, { store, today }),
